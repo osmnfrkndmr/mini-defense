@@ -62,10 +62,6 @@ jobs:
             exit 1
           }
 
-      - name: Upload AAB artifact
+      -       - name: Check and upload AAB artifact
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mini-defense-aab
-          path: bin/*.aab
-          if-no-files-found: ignore
+        run: ls -la bin/ ~/.buildozer/android/platform/*/bin 2>/dev/null || true; find . ~/.buildozer -maxdepth 4 \( -name "*.aab" -o -name "*.apk" \) 2>/dev/null || true
