@@ -20,11 +20,10 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends \
-            git zip unzip openjdk-17-jdk python3-pip python3-setuptools python3-wheel \
-            autoconf automake libtool pkg-config zlib1g-dev \
-            libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
+          sudo apt-get install -y --no-install-recommends git zip unzip openjdk-17-jdk python3-pip python3-setuptools python3-wheel
+          sudo apt-get install -y --no-install-recommends autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev || true
           python3 -m pip install --break-system-packages --upgrade buildozer cython==0.29.36 virtualenv
+          which git && git --version
 
       - name: Build release AAB
         env:
