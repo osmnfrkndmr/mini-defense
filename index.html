@@ -2,161 +2,322 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>Mini Defense</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#f5efe6" />
+  <title>Foxdoku</title>
   <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #0d1117;
+      background: #efe7dc;
       display: flex;
       align-items: center;
       justify-content: center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: #1f2937;
       overflow: hidden;
-      touch-action: none;
     }
-    canvas {
-      width: 100vw;
-      height: 100vh;
-      max-width: 540px;
-      background: #161b22;
+    .app {
+      width: min(100vw, 480px);
+      height: min(100dvh, 880px);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 14px;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.4px;
+    }
+    .meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .pill {
+      background: #fff;
+      border: 2px solid #e5dccf;
+      border-radius: 999px;
+      padding: 6px 12px;
+    }
+    .rules {
+      background: #fff9f2;
+      border: 2px solid #eadcc9;
+      border-radius: 16px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #4b5563;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .board-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .board {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #fff;
+      padding: 8px;
+      border-radius: 22px;
+      box-shadow: 0 14px 35px rgba(31, 41, 55, 0.12);
+      display: grid;
+      gap: 4px;
+    }
+    .cell {
+      border: 0;
+      border-radius: 10px;
+      font-size: clamp(22px, 6vw, 34px);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+      position: relative;
+    }
+    .cell:active { transform: scale(0.94); }
+    .cell.mark { color: rgba(31, 41, 55, 0.45); font-size: clamp(18px, 4.5vw, 24px); }
+    .cell.conflict {
+      outline: 3px solid #ef4444;
+      animation: shake 0.25s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    .btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 13px 10px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #1f2937;
+      color: #fff;
+    }
+    .btn.secondary {
+      background: #fff;
+      color: #1f2937;
+      border: 2px solid #dfd3c3;
+    }
+    .banner {
+      text-align: center;
+      font-weight: 800;
+      font-size: 14px;
+      min-height: 20px;
+      color: #0f766e;
     }
   </style>
 </head>
 <body>
-  <canvas id="game" width="540" height="960"></canvas>
+  <div class="app">
+    <div class="top">
+      <div class="brand">🦊 Foxdoku</div>
+      <div class="meta">
+        <div class="pill" id="levelPill">Seviye 1</div>
+        <div class="pill" id="livesPill">♥♥♥</div>
+      </div>
+    </div>
+
+    <div class="rules">
+      <div>Renk başına <b>1 tilki</b></div>
+      <div>Satır/sütun <b>1 tilki</b></div>
+      <div>Tilkiler <b>değmez</b></div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="banner" id="banner"></div>
+
+    <div class="controls">
+      <button class="btn secondary" id="hintBtn">İpucu</button>
+      <button class="btn secondary" id="clearBtn">Temizle</button>
+      <button class="btn" id="nextBtn">Yeni Bulmaca</button>
+    </div>
+  </div>
+
   <script>
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
+    const ANIMAL = "🦊";
+    const PALETTE = [
+      "#fca5a5", "#fdba74", "#fde047", "#86efac",
+      "#67e8f9", "#93c5fd", "#c4b5fd", "#f9a8d4"
+    ];
 
-    const state = {
-      hp: 100,
-      score: 0,
-      enemies: [],
-      bullets: [],
-      spawnTimer: 0,
-      gameOver: false
-    };
+    const LEVELS = [
+      {
+        size: 5,
+        regions: [
+          [0,0,0,1,1],
+          [0,2,0,1,3],
+          [2,2,4,3,3],
+          [2,4,4,4,3],
+          [4,4,4,3,3]
+        ],
+        solution: [
+          [0,1],[1,3],[2,0],[3,4],[4,2]
+        ]
+      },
+      {
+        size: 6,
+        regions: [
+          [0,0,0,1,1,1],
+          [0,2,0,1,3,1],
+          [2,2,2,3,3,5],
+          [4,2,3,3,5,5],
+          [4,4,4,5,5,5],
+          [4,4,5,5,5,5]
+        ],
+        solution: [
+          [0,2],[1,4],[2,0],[3,5],[4,1],[5,3]
+        ]
+      },
+      {
+        size: 6,
+        regions: [
+          [0,0,1,1,2,2],
+          [0,1,1,2,2,3],
+          [0,4,4,4,3,3],
+          [4,4,5,4,3,3],
+          [5,5,5,5,3,3],
+          [5,5,5,5,3,3]
+        ],
+        solution: [
+          [0,4],[1,0],[2,2],[3,5],[4,1],[5,3]
+        ]
+      }
+    ];
 
-    function shootAt(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      const x = ((clientX - rect.left) / rect.width) * canvas.width;
-      const y = ((clientY - rect.top) / rect.height) * canvas.height;
-      const originX = canvas.width / 2;
-      const originY = canvas.height - 90;
-      const angle = Math.atan2(y - originY, x - originX);
-      state.bullets.push({
-        x: originX,
-        y: originY,
-        vx: Math.cos(angle) * 12,
-        vy: Math.sin(angle) * 12
-      });
+    let levelIdx = 0;
+    let lives = 3;
+    let grid = []; // 0: boş, 1: tilki, 2: X
+    let conflicts = new Set();
+
+    const boardEl = document.getElementById("board");
+    const levelPill = document.getElementById("levelPill");
+    const livesPill = document.getElementById("livesPill");
+    const bannerEl = document.getElementById("banner");
+
+    function currentLevel() {
+      return LEVELS[levelIdx % LEVELS.length];
     }
 
-    canvas.addEventListener("pointerdown", (e) => {
-      if (state.gameOver) {
-        state.hp = 100;
-        state.score = 0;
-        state.enemies = [];
-        state.bullets = [];
-        state.gameOver = false;
-        return;
-      }
-      shootAt(e.clientX, e.clientY);
-    });
+    function loadLevel(idx, resetLives = false) {
+      levelIdx = idx;
+      if (resetLives) lives = 3;
+      const lvl = currentLevel();
+      grid = Array.from({ length: lvl.size }, () => Array(lvl.size).fill(0));
+      conflicts.clear();
+      bannerEl.textContent = "";
+      render();
+    }
 
-    function loop() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (!state.gameOver) {
-        state.spawnTimer++;
-        if (state.spawnTimer % 45 === 0) {
-          state.enemies.push({
-            x: 40 + Math.random() * (canvas.width - 80),
-            y: -20,
-            r: 20,
-            speed: 2.2 + Math.min(4, state.score * 0.05)
-          });
+    function checkConflicts() {
+      const lvl = currentLevel();
+      const n = lvl.size;
+      conflicts.clear();
+      const foxes = [];
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (grid[r][c] === 1) foxes.push([r, c]);
         }
+      }
 
-        for (let i = state.bullets.length - 1; i >= 0; i--) {
-          const b = state.bullets[i];
-          b.x += b.vx;
-          b.y += b.vy;
-          if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
-            state.bullets.splice(i, 1);
+      for (let i = 0; i < foxes.length; i++) {
+        const [r1, c1] = foxes[i];
+        for (let j = i + 1; j < foxes.length; j++) {
+          const [r2, c2] = foxes[j];
+          const sameRow = r1 === r2;
+          const sameCol = c1 === c2;
+          const sameRegion = lvl.regions[r1][c1] === lvl.regions[r2][c2];
+          const touching = Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1;
+          if (sameRow || sameCol || sameRegion || touching) {
+            conflicts.add(`${r1},${c1}`);
+            conflicts.add(`${r2},${c2}`);
           }
         }
+      }
+      return foxes.length;
+    }
 
-        for (let i = state.enemies.length - 1; i >= 0; i--) {
-          const en = state.enemies[i];
-          en.y += en.speed;
+    function checkWin() {
+      const lvl = currentLevel();
+      const foxCount = checkConflicts();
+      if (foxCount !== lvl.size || conflicts.size > 0) return false;
+      const rows = new Set(), cols = new Set(), regs = new Set();
+      for (let r = 0; r < lvl.size; r++) {
+        for (let c = 0; c < lvl.size; c++) {
+          if (grid[r][c] === 1) {
+            rows.add(r);
+            cols.add(c);
+            regs.add(lvl.regions[r][c]);
+          }
+        }
+      }
+      return rows.size === lvl.size && cols.size === lvl.size && regs.size === lvl.size;
+    }
 
-          for (let j = state.bullets.length - 1; j >= 0; j--) {
-            const b = state.bullets[j];
-            const dx = b.x - en.x;
-            const dy = b.y - en.y;
-            if (dx * dx + dy * dy < (en.r + 6) * (en.r + 6)) {
-              state.enemies.splice(i, 1);
-              state.bullets.splice(j, 1);
-              state.score += 10;
-              break;
+    function render() {
+      const lvl = currentLevel();
+      const n = lvl.size;
+      levelPill.textContent = `Seviye ${levelIdx + 1}`;
+      livesPill.textContent = "♥".repeat(Math.max(0, lives)) || "0 Can";
+
+      boardEl.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+      boardEl.style.gridTemplateRows = `repeat(${n}, 1fr)`;
+      boardEl.innerHTML = "";
+
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const btn = document.createElement("button");
+          btn.className = "cell";
+          const reg = lvl.regions[r][c];
+          btn.style.background = PALETTE[reg % PALETTE.length];
+
+          if (conflicts.has(`${r},${c}`)) btn.classList.add("conflict");
+          if (grid[r][c] === 1) {
+            btn.textContent = ANIMAL;
+          } else if (grid[r][c] === 2) {
+            btn.textContent = "✕";
+            btn.classList.add("mark");
+          }
+
+          btn.addEventListener("click", () => {
+            if (lives <= 0) return;
+            grid[r][c] = (grid[r][c] + 1) % 3;
+            const hadConflictBefore = conflicts.size;
+            checkConflicts();
+            if (grid[r][c] === 1 && conflicts.has(`${r},${c}`) && hadConflictBefore === 0) {
+              lives = Math.max(0, lives - 1);
+              bannerEl.textContent = "Kural ihlali! 1 can gitti.";
+            } else if (checkWin()) {
+              bannerEl.textContent = "Harika! Bölümü tamamladın 🎉";
+            } else {
+              bannerEl.textContent = "";
             }
-          }
-
-          if (state.enemies[i] && en.y > canvas.height - 110) {
-            state.enemies.splice(i, 1);
-            state.hp -= 20;
-            if (state.hp <= 0) state.gameOver = true;
-          }
-        }
-      }
-
-      // Kule
-      ctx.fillStyle = "#58a6ff";
-      ctx.beginPath();
-      ctx.arc(canvas.width / 2, canvas.height - 90, 28, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Mermiler
-      ctx.fillStyle = "#f2cc60";
-      for (const b of state.bullets) {
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Düşmanlar
-      ctx.fillStyle = "#f85149";
-      for (const en of state.enemies) {
-        ctx.beginPath();
-        ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // HUD
-      ctx.fillStyle = "#e6edf3";
-      ctx.font = "bold 24px sans-serif";
-      ctx.fillText(`Skor: ${state.score}`, 20, 42);
-      ctx.fillText(`Can: ${Math.max(0, state.hp)}`, canvas.width - 135, 42);
-
-      if (state.gameOver) {
-        ctx.fillStyle = "rgba(0,0,0,0.65)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 36px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("Oyun Bitti", canvas.width / 2, canvas.height / 2 - 20);
-        ctx.font = "20px sans-serif";
-        ctx.fillText("Yeniden başlamak için dokun", canvas.width / 2, canvas.height / 2 + 25);
-        ctx.textAlign = "left";
-      }
-
-      requestAnimationFrame(loop);
-    }
-    loop();
-  </script>
-</body>
-</html>
+            render();
