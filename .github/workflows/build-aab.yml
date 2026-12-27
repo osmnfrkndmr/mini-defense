@@ -18,7 +18,7 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-pygame-api35-diag-v9
+          key: buildozer-${{ runner.os }}-pygame-api35-diag-v10
 
       - name: Install dependencies
         run: |
@@ -53,6 +53,7 @@ jobs:
           set -e
           set -o pipefail
           export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$HOME/.local/bin:$PATH"
+          export ACLOCAL_PATH="/usr/share/aclocal:/usr/local/share/aclocal"
           rm -rf "$ANDROID_SDK_ROOT/build-tools/38.0.0rc2" || true
           rm -rf .buildozer/android/platform/build-*/build/other_builds/libffi* ~/.buildozer/android/platform/build-*/build/other_builds/libffi* || true
           python3 -m buildozer -v android release 2>&1 | tee /tmp/buildozer.log
