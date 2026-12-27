@@ -5,7 +5,7 @@ package.domain = org.example
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas
 version = 0.1.0
-requirements = python3,pygame
+requirements = python3==3.11.6,pygame
 orientation = portrait
 fullscreen = 0
 android.api = 35
