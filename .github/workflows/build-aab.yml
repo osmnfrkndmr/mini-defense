@@ -19,7 +19,7 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-pygame-api35-diag-v13
+          key: buildozer-${{ runner.os }}-pygame-api35-diag-v14
 
       - name: Install dependencies
         run: |
@@ -55,11 +55,26 @@ jobs:
           set -o pipefail
           export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$HOME/.local/bin:$PATH"
           rm -rf "$ANDROID_SDK_ROOT/build-tools/38.0.0rc2" || true
-          find .buildozer ~/.buildozer -path "*/python3*/Include/cpython/longintrepr.h" -exec sh -c '
-            for d in $(dirname "$1")/../../build/other_builds/python3*/*/python3/Include; do
-              [ -d "$d" ] && cp -n "$1" "$d/" 2>/dev/null || true
+          rm -rf .buildozer/android/platform/build-*/build/other_builds/pygame* ~/.buildozer/android/platform/build-*/build/other_builds/pygame* || true
+
+          (
+            while true; do
+              for inc in .buildozer/android/platform/build-*/build/other_builds/python3*/*/python3/android-build/android-root/include/python3.14; do
+                if [ -d "$inc" ] && [ ! -f "$inc/longintrepr.h" ]; then
+                  cat <<'EOF' > "$inc/longintrepr.h"
+#ifndef Py_LONGINTREPR_H
+#define Py_LONGINTREPR_H
+#include "Python.h"
+#endif
+EOF
+                fi
+              done
+              sleep 2
             done
-          ' _ {} \; 2>/dev/null || true
+          ) &
+          PATCH_PID=$!
+          trap "kill $PATCH_PID 2>/dev/null || true" EXIT
+
           python3 -m buildozer -v android release 2>&1 | tee /tmp/buildozer.log
 
       - name: Check outputs
