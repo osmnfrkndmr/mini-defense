@@ -9,9 +9,13 @@ jobs:
     env:
       ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
       ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
-      ACLOCAL_PATH: /usr/share/aclocal:/usr/local/share/aclocal
     steps:
       - uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
       - name: Cache Buildozer
         uses: actions/cache@v4
@@ -19,19 +23,15 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-pygame-api35-diag-v15
+          key: buildozer-py311-api35-v1
 
       - name: Install dependencies
         run: |
           set -e
           sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends git zip unzip curl openjdk-17-jdk python3-pip python3-setuptools python3-wheel
-          sudo apt-get install -y --no-install-recommends autoconf automake libtool libltdl-dev pkg-config m4 zlib1g-dev libncurses5-dev cmake libffi-dev libssl-dev
-          python3 -m pip install --break-system-packages --upgrade pip setuptools wheel
-          python3 -m pip install --break-system-packages buildozer==1.6.0 virtualenv cython==0.29.36
-          CYTHON_BIN="$(command -v cython || find / -name cython -type f -executable 2>/dev/null | head -n 1)"
-          sudo ln -sf "$CYTHON_BIN" /usr/local/bin/cython
-          cython --version
+          sudo apt-get install -y --no-install-recommends git zip unzip curl openjdk-17-jdk autoconf automake libtool libltdl-dev pkg-config m4 zlib1g-dev libncurses5-dev cmake libffi-dev libssl-dev
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install buildozer==1.6.0 virtualenv cython==0.29.36
 
       - name: Prepare Android SDK
         run: |
@@ -53,22 +53,14 @@ jobs:
         run: |
           set -e
           set -o pipefail
-          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$HOME/.local/bin:$PATH"
+          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$PATH"
           rm -rf "$ANDROID_SDK_ROOT/build-tools/38.0.0rc2" || true
-          python3 -m buildozer -v android release 2>&1 | tee /tmp/buildozer.log
-
-      - name: Check outputs
-        if: always()
-        run: |
-          ls -la bin/ ~/.buildozer/android/platform/*/bin 2>/dev/null || true
-          find . ~/.buildozer -maxdepth 4 \( -name "*.aab" -o -name "*.apk" \) 2>/dev/null || true
+          buildozer -v android release 2>&1 | tee /tmp/buildozer.log
 
       - name: Upload AAB artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mini-defense-aab
-          path: |
-            bin/*.aab
-            **/bin/*.aab
+          path: bin/*.aab
           if-no-files-found: ignore
