@@ -156,83 +156,171 @@
 
   <script>
     (function () {
-      const COLORS = ["#f49bb2", "#f7b267", "#f7dc5c", "#7fd8f0", "#8ae2a8", "#c3a6f5"];
-      const LEVELS = [
-        { name: "Seviye 1 (5×5)", size: 5,
-          regions: [[0,0,0,1,1],[0,2,0,1,4],[2,2,3,4,4],[2,3,3,3,4],[3,3,3,4,4]],
-          sol: [[0,1],[1,3],[2,0],[3,4],[4,2]] },
-        { name: "Seviye 2 (5×5)", size: 5,
-          regions: [[0,0,1,1,1],[0,2,2,1,4],[0,2,3,4,4],[2,3,3,3,4],[3,3,4,4,4]],
-          sol: [[0,2],[1,4],[2,1],[3,3],[4,0]] },
-        { name: "Seviye 3 (6×6)", size: 6,
-          regions: [[0,0,0,1,1,2],[0,3,0,1,2,2],[3,3,3,1,2,5],[3,4,4,4,5,5],[4,4,1,4,5,5],[3,0,1,2,5,5]],
-          sol: [[0,1],[1,4],[2,0],[3,5],[4,2],[5,3]] }
+      var COLORS = ["#f49bb2", "#f7b267", "#f7dc5c", "#7fd8f0", "#8ae2a8", "#c3a6f5"];
+      var LEVELS = [
+        {
+          name: "Seviye 1 (5x5)",
+          size: 5,
+          regions: [
+            [0,0,0,1,1],
+            [0,2,0,1,4],
+            [2,2,3,4,4],
+            [2,3,3,3,4],
+            [3,3,3,4,4]
+          ],
+          sol: [[0,1],[1,3],[2,0],[3,4],[4,2]]
+        },
+        {
+          name: "Seviye 2 (5x5)",
+          size: 5,
+          regions: [
+            [0,0,1,1,1],
+            [0,2,2,1,4],
+            [0,2,3,4,4],
+            [2,3,3,3,4],
+            [3,3,4,4,4]
+          ],
+          sol: [[0,2],[1,4],[2,1],[3,3],[4,0]]
+        },
+        {
+          name: "Seviye 3 (6x6)",
+          size: 6,
+          regions: [
+            [0,0,0,1,1,2],
+            [0,3,0,1,2,2],
+            [3,3,3,1,2,5],
+            [3,4,4,4,5,5],
+            [4,4,1,4,5,5],
+            [3,0,1,2,5,5]
+          ],
+          sol: [[0,1],[1,4],[2,0],[3,5],[4,2],[5,3]]
+        }
       ];
 
-      let unlocked = 0;
+      var unlocked = 0;
       try { unlocked = Number(localStorage.getItem("foxdoku_u") || 0) || 0; } catch (e) {}
 
-      let lvlIdx = 0, mode = "smart", lives = 3, solved = false;
-      let grid = [], hist = [], tapTimer = null, dragging = false, dragVal = 2, dragSaved = false, seen = new Set();
+      var lvlIdx = 0;
+      var mode = "smart";
+      var lives = 3;
+      var solved = false;
+      var grid = [];
+      var hist = [];
+      var tapTimer = null;
+      var dragging = false;
+      var dragVal = 2;
+      var dragSaved = false;
+      var seen = {};
 
-      const $ = id => document.getElementById(id);
-      const board = $("board"), sel = $("lvlSelect"), msg = $("msg");
-      const clone = g => g.map(r => r.slice());
-      const key = (r, c) => r + "," + c;
+      function $(id) { return document.getElementById(id); }
+      function clone(g) { return g.map(function (r) { return r.slice(); }); }
+      function key(r, c) { return r + "," + c; }
+
+      var board = $("board");
+      var sel = $("lvlSelect");
+      var msg = $("msg");
 
       function rebuildSelect() {
         sel.innerHTML = "";
-        LEVELS.forEach((l, i) => {
-          const o = document.createElement("option");
-          o.value = i;
+        for (var i = 0; i < LEVELS.length; i++) {
+          var o = document.createElement("option");
+          o.value = String(i);
           o.disabled = i > unlocked;
-          o.textContent = (i > unlocked ? "🔒 " : "") + l.name;
+          o.textContent = (i > unlocked ? "Kilitli - " : "") + LEVELS[i].name;
           sel.appendChild(o);
-        });
+        }
         sel.value = String(lvlIdx);
       }
 
       function startLevel(i) {
         clearTimeout(tapTimer);
         lvlIdx = i;
-        const n = LEVELS[i].size;
-        grid = Array.from({ length: n }, () => Array(n).fill(0));
-        hist = []; lives = 3; solved = false;
+        var n = LEVELS[i].size;
+        grid = [];
+        for (var r = 0; r < n; r++) {
+          var row = [];
+          for (var c = 0; c < n; c++) row.push(0);
+          grid.push(row);
+        }
+        hist = [];
+        lives = 3;
+        solved = false;
         $("btnNext").classList.remove("show");
-        msg.textContent = "Tek dokunuş: ✕ (sürükle) · Çift dokunuş: 🦊";
+        msg.textContent = "Tek dokunuş: X (sürükle) - Çift dokunuş: Tilki";
         rebuildSelect();
         render();
       }
 
       function check() {
-        const l = LEVELS[lvlIdx], n = l.size, foxes = [];
-        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (grid[r][c] === 1) foxes.push([r, c]);
-
-        const bad = new Set(), rm = new Map(), cm = new Map(), gm = new Map();
-        let regB = false, lineB = false, touchB = false;
-        foxes.forEach(([r, c]) => {
-          const g = l.regions[r][c];
-          rm.set(r, (rm.get(r) || []).concat([[r, c]]));
-          cm.set(c, (cm.get(c) || []).concat([[r, c]]));
-          gm.set(g, (gm.get(g) || []).concat([[r, c]]));
-        });
-        const dup = (m, fn) => m.forEach(arr => { if (arr.length > 1) { fn(); arr.forEach(([r, c]) => bad.add(key(r, c))); }
-        dup(gm, () => regB = true); dup(rm, () => lineB = true); dup(cm, () => lineB = true);
-
-        for (let i = 0; i < foxes.length; i++) for (let j = i + 1; j < foxes.length; j++) {
-          const [r1, c1] = foxes[i], [r2, c2] = foxes[j];
-          if (Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1) {
-            touchB = true; bad.add(key(r1, c1)); bad.add(key(r2, c2));
+        var l = LEVELS[lvlIdx];
+        var n = l.size;
+        var foxes = [];
+        for (var r = 0; r < n; r++) {
+          for (var c = 0; c < n; c++) {
+            if (grid[r][c] === 1) foxes.push([r, c]);
           }
         }
-        return { count: foxes.length, n, bad, regB, lineB, touchB, win: foxes.length === n && !regB && !lineB && !touchB };
+
+        var bad = {};
+        var rm = {}, cm = {}, gm = {};
+        var regB = false, lineB = false, touchB = false;
+
+        for (var i = 0; i < foxes.length; i++) {
+          var fr = foxes[i][0];
+          var fc = foxes[i][1];
+          var g = l.regions[fr][fc];
+          if (!rm[fr]) rm[fr] = [];
+          if (!cm[fc]) cm[fc] = [];
+          if (!gm[g]) gm[g] = [];
+          rm[fr].push([fr, fc]);
+          cm[fc].push([fr, fc]);
+          gm[g].push([fr, fc]);
+        }
+
+        function markDup(map, type) {
+          for (var k in map) {
+            if (map[k].length > 1) {
+              if (type === "reg") regB = true;
+              else lineB = true;
+              for (var j = 0; j < map[k].length; j++) {
+                bad[key(map[k][j][0], map[k][j][1])] = true;
+              }
+            }
+          }
+        }
+
+        markDup(gm, "reg");
+        markDup(rm, "line");
+        markDup(cm, "line");
+
+        for (var a = 0; a < foxes.length; a++) {
+          for (var b = a + 1; b < foxes.length; b++) {
+            var r1 = foxes[a][0], c1 = foxes[a][1];
+            var r2 = foxes[b][0], c2 = foxes[b][1];
+            if (Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1) {
+              touchB = true;
+              bad[key(r1, c1)] = true;
+              bad[key(r2, c2)] = true;
+            }
+          }
+        }
+
+        return {
+          count: foxes.length,
+          n: n,
+          bad: bad,
+          regB: regB,
+          lineB: lineB,
+          touchB: touchB,
+          win: foxes.length === n && !regB && !lineB && !touchB
+        };
       }
 
       function toggleFox(r, c) {
         if (solved || lives <= 0) return;
         hist.push(clone(grid));
         grid[r][c] = grid[r][c] === 1 ? 0 : 1;
-        if (grid[r][c] === 1 && check().bad.has(key(r, c))) {
+        if (grid[r][c] === 1 && check().bad[key(r, c)]) {
           lives = Math.max(0, lives - 1);
           msg.textContent = lives ? "Kural ihlali! 1 kalp gitti." : "Kalpler bitti! Yenile'ye bas.";
         }
@@ -246,58 +334,112 @@
         render();
       }
 
+      function bindCell(btn, r, c) {
+        btn.addEventListener("pointerdown", function (e) {
+          if (solved || lives <= 0) return;
+          if (e.button === 2) {
+            e.preventDefault();
+            toggleX(r, c, true);
+            return;
+          }
+          if (mode === "fox") {
+            toggleFox(r, c);
+            return;
+          }
+          dragging = true;
+          dragSaved = false;
+          seen = {};
+          seen[key(r, c)] = true;
+          dragVal = grid[r][c] === 2 ? 0 : 2;
+          if (mode === "x") {
+            hist.push(clone(grid));
+            dragSaved = true;
+            if (grid[r][c] !== 1) grid[r][c] = dragVal;
+            render();
+          }
+        });
+
+        btn.addEventListener("pointerenter", function () {
+          if (!dragging || solved || lives <= 0) return;
+          var k = key(r, c);
+          if (seen[k]) return;
+          seen[k] = true;
+          if (!dragSaved) {
+            hist.push(clone(grid));
+            dragSaved = true;
+          }
+          if (grid[r][c] !== 1) {
+            grid[r][c] = dragVal;
+            render();
+          }
+        });
+
+        btn.addEventListener("click", function () {
+          if (mode !== "smart" || solved || lives <= 0) return;
+          if (dragSaved) {
+            dragSaved = false;
+            return;
+          }
+          if (tapTimer) {
+            clearTimeout(tapTimer);
+            tapTimer = null;
+            toggleFox(r, c);
+          } else {
+            tapTimer = setTimeout(function () {
+              tapTimer = null;
+              toggleX(r, c, true);
+            }, 190);
+          }
+        });
+
+        btn.addEventListener("contextmenu", function (e) {
+          e.preventDefault();
+        });
+      }
+
       function render() {
-        const l = LEVELS[lvlIdx], n = l.size, st = check();
+        var l = LEVELS[lvlIdx];
+        var n = l.size;
+        var st = check();
+
         $("foxCount").textContent = "🦊 " + st.count + "/" + n;
         $("livesBox").textContent = lives > 0 ? "♥".repeat(lives) : "♡";
-        $("btnUndo").disabled = !hist.length || solved;
+        $("btnUndo").disabled = hist.length === 0 || solved;
         $("rReg").className = "rule" + (st.regB ? " bad" : "");
         $("rLine").className = "rule" + (st.lineB ? " bad" : "");
         $("rTouch").className = "rule" + (st.touchB ? " bad" : "");
 
         board.style.gridTemplateColumns = "repeat(" + n + ", minmax(0, 1fr))";
         board.innerHTML = "";
-        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-          const reg = l.regions[r][c], b = document.createElement("button");
-          b.type = "button";
-          b.className = "cell";
-          b.style.background = COLORS[reg % COLORS.length];
-          if (r === 0 || l.regions[r-1][c] !== reg) b.classList.add("b-t");
-          if (r === n-1 || l.regions[r+1][c] !== reg) b.classList.add("b-b");
-          if (c === 0 || l.regions[r][c-1] !== reg) b.classList.add("b-l");
-          if (c === n-1 || l.regions[r][c+1] !== reg) b.classList.add("b-r");
-          if (grid[r][c] === 1) b.textContent = "🦊";
-          if (grid[r][c] === 2) { b.textContent = "✕"; b.classList.add("is-x"); }
-          if (st.bad.has(key(r, c))) b.classList.add("conflict");
 
-          b.addEventListener("pointerdown", e => {
-            if (solved || lives <= 0) return;
-            if (e.button === 2) { e.preventDefault(); toggleX(r, c, true); return; }
-            if (mode === "fox") { toggleFox(r, c); return; }
-            dragging = true; dragSaved = false; seen = new Set([key(r, c)]);
-            dragVal = grid[r][c] === 2 ? 0 : 2;
-            if (mode === "x") { hist.push(clone(grid)); dragSaved = true; if (grid[r][c] !== 1) grid[r][c] = dragVal; render(); }
-          });
-          b.addEventListener("pointerenter", () => {
-            if (!dragging || solved || lives <= 0) return;
-            const k = key(r, c); if (seen.has(k)) return; seen.add(k);
-            if (!dragSaved) { hist.push(clone(grid)); dragSaved = true; }
-            if (grid[r][c] !== 1) { grid[r][c] = dragVal; render(); }
-          });
-          b.addEventListener("click", () => {
-            if (mode !== "smart" || solved || lives <= 0) return;
-            if (dragSaved) { dragSaved = false; return; }
-            if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; toggleFox(r, c); }
-            else tapTimer = setTimeout(() => { tapTimer = null; toggleX(r, c, true); }, 190);
-          });
-          b.addEventListener("contextmenu", e => e.preventDefault());
-          board.appendChild(b);
+        for (var r = 0; r < n; r++) {
+          for (var c = 0; c < n; c++) {
+            var reg = l.regions[r][c];
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "cell";
+            b.style.background = COLORS[reg % COLORS.length];
+            if (r === 0 || l.regions[r - 1][c] !== reg) b.classList.add("b-t");
+            if (r === n - 1 || l.regions[r + 1][c] !== reg) b.classList.add("b-b");
+            if (c === 0 || l.regions[r][c - 1] !== reg) b.classList.add("b-l");
+            if (c === n - 1 || l.regions[r][c + 1] !== reg) b.classList.add("b-r");
+            if (grid[r][c] === 1) b.textContent = "🦊";
+            if (grid[r][c] === 2) {
+              b.textContent = "✕";
+              b.classList.add("is-x");
+            }
+            if (st.bad[key(r, c)]) b.classList.add("conflict");
+            bindCell(b, r, c);
+            board.appendChild(b);
+          }
         }
 
         if (st.win) {
           solved = true;
-          $("rReg").className = $("rLine").className = $("rTouch").className = "rule ok";
-          msg.textContent = "Harika! Seviye tamamlandı.";
+          $("rReg").className = "rule ok";
+          $("rLine").className = "rule ok";
+          $("rTouch").className = "rule ok";
+          msg.textContent = "Harika! Seviye tamamlandi.";
           if (lvlIdx + 1 < LEVELS.length) {
             unlocked = Math.max(unlocked, lvlIdx + 1);
             try { localStorage.setItem("foxdoku_u", String(unlocked)); } catch (e) {}
@@ -307,21 +449,51 @@
         }
       }
 
-      window.addEventListener("pointerup", () => { dragging = false; });
-      const setMode = m => { mode = m; $("mSmart").classList.toggle("active", m==="smart"); $("mFox").classList.toggle("active", m==="fox"); $("mX").classList.toggle("active", m==="x"); };
-      $("mSmart").onclick = () => setMode("smart");
-      $("mFox").onclick = () => setMode("fox");
-      $("mX").onclick = () => setMode("x");
-      $("btnUndo").onclick = () => { if (hist.length && !solved) { grid = hist.pop(); render(); } };
-      $("btnHint").onclick = () => {
-        if (solved || lives <= 0) return;
-        const p = LEVELS[lvlIdx].sol.find(([r, c]) => grid[r][c] !== 1);
-        if (!p) return; hist.push(clone(grid)); grid[p[0]][p[1]] = 1; render();
+      window.addEventListener("pointerup", function () { dragging = false; });
+
+      function setMode(m) {
+        mode = m;
+        $("mSmart").classList.toggle("active", m === "smart");
+        $("mFox").classList.toggle("active", m === "fox");
+        $("mX").classList.toggle("active", m === "x");
+      }
+
+      $("mSmart").onclick = function () { setMode("smart"); };
+      $("mFox").onclick = function () { setMode("fox"); };
+      $("mX").onclick = function () { setMode("x"); };
+      $("btnUndo").onclick = function () {
+        if (hist.length && !solved) {
+          grid = hist.pop();
+          render();
+        }
       };
-      $("btnClear").onclick = () => { if (!solved) { hist.push(clone(grid)); const n = LEVELS[lvlIdx].size; grid = Array.from({ length: n }, () => Array(n).fill(0)); render(); } };
-      $("btnReset").onclick = () => startLevel(lvlIdx);
-      $("btnNext").onclick = () => { if (lvlIdx + 1 < LEVELS.length) startLevel(lvlIdx + 1); };
-      sel.onchange = e => startLevel(Number(e.target.value));
+      $("btnHint").onclick = function () {
+        if (solved || lives <= 0) return;
+        var sol = LEVELS[lvlIdx].sol;
+        for (var i = 0; i < sol.length; i++) {
+          var sr = sol[i][0], sc = sol[i][1];
+          if (grid[sr][sc] !== 1) {
+            hist.push(clone(grid));
+            grid[sr][sc] = 1;
+            render();
+            return;
+          }
+        }
+      };
+      $("btnClear").onclick = function () {
+        if (solved) return;
+        hist.push(clone(grid));
+        var n = LEVELS[lvlIdx].size;
+        for (var r = 0; r < n; r++) {
+          for (var c = 0; c < n; c++) grid[r][c] = 0;
+        }
+        render();
+      };
+      $("btnReset").onclick = function () { startLevel(lvlIdx); };
+      $("btnNext").onclick = function () {
+        if (lvlIdx + 1 < LEVELS.length) startLevel(lvlIdx + 1);
+      };
+      sel.onchange = function (e) { startLevel(Number(e.target.value)); };
 
       startLevel(0);
     })();
