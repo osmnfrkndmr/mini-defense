@@ -15,16 +15,16 @@
       --border-strong: #2b211a;
       --border-soft: rgba(43, 33, 26, 0.16);
       --danger: #d63a2f;
+      --ok: #2e8b57;
       --accent: #23180f;
-      --mark-x: #5a7d9a;
+      --mark-x: #4d7298;
 
-      /* Bölge renkleri (Meowdoku paletine yakın) */
-      --c0: #f49bb2; /* pembe */
-      --c1: #f7b267; /* turuncu */
-      --c2: #f7dc5c; /* sarı */
-      --c3: #7fd8f0; /* mavi */
-      --c4: #8ae2a8; /* yeşil */
-      --c5: #c3a6f5; /* mor */
+      --c0: #f49bb2;
+      --c1: #f7b267;
+      --c2: #f7dc5c;
+      --c3: #7fd8f0;
+      --c4: #8ae2a8;
+      --c5: #c3a6f5;
     }
 
     * { box-sizing: border-box; }
@@ -37,16 +37,16 @@
       color: var(--ink-main);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       user-select: none;
+      -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
 
     .shell {
       max-width: 460px;
       margin: 0 auto;
-      padding: 14px 14px 28px;
+      padding: 14px 14px 32px;
     }
 
-    /* Üst bar */
     .top-bar {
       display: flex;
       align-items: center;
@@ -55,14 +55,8 @@
       margin-bottom: 10px;
     }
 
-    .level-picker {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
     .level-select {
-      padding: 7px 11px;
+      padding: 7px 12px;
       border-radius: 999px;
       border: 1.5px solid var(--border-soft);
       background: var(--surface-card);
@@ -87,17 +81,13 @@
       white-space: nowrap;
     }
 
-    .lives {
-      color: var(--danger);
-      letter-spacing: 1px;
-    }
+    .lives { color: var(--danger); letter-spacing: 1px; }
 
-    /* 3 Kural kartı */
     .rules-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 7px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .rule-card {
@@ -109,21 +99,11 @@
       font-size: 11.5px;
       font-weight: 600;
       line-height: 1.25;
-      color: var(--ink-main);
     }
 
-    .rule-card.ok {
-      border-color: #2e8b57;
-      background: #eefaf2;
-    }
+    .rule-card.ok { border-color: var(--ok); background: #eefaf2; }
+    .rule-card.bad { border-color: var(--danger); background: #fff0ef; color: var(--danger); }
 
-    .rule-card.bad {
-      border-color: var(--danger);
-      background: #fff0ef;
-      color: var(--danger);
-    }
-
-    /* Tahta */
     .board-frame {
       background: var(--surface-card);
       padding: 8px;
@@ -134,10 +114,10 @@
 
     .board {
       display: grid;
-      gap: 0;
       border-radius: 14px;
       overflow: hidden;
       border: 2.5px solid var(--border-strong);
+      touch-action: none;
     }
 
     .cell {
@@ -147,35 +127,30 @@
       padding: 0;
       background: var(--c0);
       cursor: pointer;
-      touch-action: manipulation;
       display: grid;
       place-items: center;
-      transition: transform 120ms ease, filter 140ms ease;
+      transition: transform 110ms ease, filter 140ms ease;
     }
 
-    .cell[data-r="0"] { background: var(--c0); }
-    .cell[data-r="1"] { background: var(--c1); }
-    .cell[data-r="2"] { background: var(--c2); }
-    .cell[data-r="3"] { background: var(--c3); }
-    .cell[data-r="4"] { background: var(--c4); }
-    .cell[data-r="5"] { background: var(--c5); }
+    .cell[data-reg="0"] { background: var(--c0); }
+    .cell[data-reg="1"] { background: var(--c1); }
+    .cell[data-reg="2"] { background: var(--c2); }
+    .cell[data-reg="3"] { background: var(--c3); }
+    .cell[data-reg="4"] { background: var(--c4); }
+    .cell[data-reg="5"] { background: var(--c5); }
 
-    /* Komşu bölge sınırları */
     .cell.b-top    { border-top: 2.5px solid var(--border-strong); }
     .cell.b-bottom { border-bottom: 2.5px solid var(--border-strong); }
     .cell.b-left   { border-left: 2.5px solid var(--border-strong); }
     .cell.b-right  { border-right: 2.5px solid var(--border-strong); }
 
-    /* Aynı bölge içindeki hafif ayırıcı */
-    .cell:not(.b-top)    { box-shadow: inset 0 1px 0 rgba(255,255,255,0.35); }
-    .cell:not(.b-left)   { box-shadow: inset 1px 0 0 rgba(255,255,255,0.35); }
-
-    .cell:active { transform: scale(0.94); }
+    .cell:not(.b-top)  { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+    .cell:not(.b-left) { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.35); }
 
     .cell.fox::after {
       content: "🦊";
       font-size: clamp(22px, 6.2vw, 34px);
-      animation: popIn 180ms cubic-bezier(0.2, 1.35, 0.4, 1);
+      animation: popIn 170ms cubic-bezier(0.2, 1.35, 0.4, 1);
     }
 
     .cell.mark-x::after {
@@ -183,7 +158,7 @@
       font-size: clamp(18px, 5vw, 26px);
       font-weight: 800;
       color: var(--mark-x);
-      animation: popIn 140ms ease;
+      animation: popIn 130ms ease;
     }
 
     .cell.conflict {
@@ -203,22 +178,21 @@
       75% { transform: translateX(4px); }
     }
 
-    /* Araç çubuğu: Tilki / X modu */
     .mode-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
       margin-top: 12px;
     }
 
     .mode-btn {
-      padding: 11px 10px;
-      border-radius: 14px;
-      border: 2px solid var(--border-soft);
+      padding: 10px 6px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border-soft);
       background: var(--surface-card);
       color: var(--ink-main);
       font-weight: 700;
-      font-size: 14px;
+      font-size: 12.5px;
       cursor: pointer;
     }
 
@@ -228,12 +202,11 @@
       color: #fffdf9;
     }
 
-    /* Alt aksiyonlar */
     .actions {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 10px;
+      gap: 7px;
+      margin-top: 8px;
     }
 
     .actions button {
@@ -247,16 +220,13 @@
       cursor: pointer;
     }
 
-    .actions button:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-    }
+    .actions button:disabled { opacity: 0.42; cursor: not-allowed; }
 
     .status-msg {
-      margin-top: 12px;
+      margin-top: 11px;
       min-height: 22px;
       text-align: center;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--ink-muted);
     }
@@ -268,7 +238,7 @@
       padding: 12px;
       border-radius: 14px;
       border: 0;
-      background: #2e8b57;
+      background: var(--ok);
       color: #fff;
       font-size: 15px;
       font-weight: 800;
@@ -276,21 +246,41 @@
     }
 
     .next-btn.show { display: block; }
+
+    details.guide {
+      margin-top: 14px;
+      background: var(--surface-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    details.guide summary {
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    details.guide ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+
+    details.guide li + li { margin-top: 5px; }
   </style>
 </head>
 <body>
   <main class="shell">
     <header class="top-bar">
-      <div class="level-picker">
-        <select id="levelSelect" class="level-select" aria-label="Seviye seç"></select>
-      </div>
+      <select id="levelSelect" class="level-select" aria-label="Seviye seç"></select>
       <div class="stats">
         <span id="foxCounter" class="pill-stat">🦊 0/5</span>
         <span id="livesBox" class="pill-stat lives">♥♥♥</span>
       </div>
     </header>
 
-    <section class="rules-grid" aria-label="Kurallar">
+    <section class="rules-grid">
       <div id="ruleRegion" class="rule-card">Her renk için<br>1 tilki</div>
       <div id="ruleLine" class="rule-card">Her satır ve<br>sütunda 1 tilki</div>
       <div id="ruleTouch" class="rule-card">Tilkiler<br>değmez</div>
@@ -300,9 +290,10 @@
       <div id="board" class="board" role="grid" aria-label="Bulmaca tahtası"></div>
     </section>
 
-    <section class="mode-bar" aria-label="Yerleştirme modu">
-      <button id="modeFox" type="button" class="mode-btn active">🦊 Tilki Koy</button>
-      <button id="modeX" type="button" class="mode-btn">✕ İşaretle</button>
+    <section class="mode-bar">
+      <button id="modeSmart" type="button" class="mode-btn active">Dokun / Çift 🦊</button>
+      <button id="modeFox" type="button" class="mode-btn">🦊 Kilitli</button>
+      <button id="modeX" type="button" class="mode-btn">✕ Kilitli</button>
     </section>
 
     <section class="actions">
@@ -312,14 +303,25 @@
       <button id="resetLevelBtn" type="button">Yenile</button>
     </section>
 
-    <div id="statusMsg" class="status-msg">Bölgelere 1'er tilki yerleştir.</div>
+    <div id="statusMsg" class="status-msg">Tek dokunuş: ✕ (sürükleyerek ele) · Çift dokunuş: 🦊</div>
     <button id="nextBtn" type="button" class="next-btn">Sonraki Seviye →</button>
+
+    <details class="guide">
+      <summary>Kurallar ve Hızlı İpuçları</summary>
+      <ul>
+        <li><strong>Renkli bölge kuralı:</strong> Her renkli bölgede mutlaka 1 tilki bulunmalıdır.</li>
+        <li><strong>Satır ve sütun kuralı:</strong> Aynı yatay satırda veya dikey sütunda birden fazla tilki yer alamaz.</li>
+        <li><strong>Temas yasağı (çapraz dâhil):</strong> Tilkiler etrafındaki 8 kareye komşu olamaz; aynı çaprazdaki daha uzak tilkiler serbesttir.</li>
+        <li><strong>Can (kalp) hakkı:</strong> Yanlış yerleştirme 1 kalp kaybettirir (deneme başına 3 kalp).</li>
+        <li><strong>İpuçları:</strong> Önce tek karelik/dar bölgelerle başla; tilki kesinleşince çevresini ✕ ile kapat.</li>
+      </ul>
+    </details>
   </main>
 
   <script>
-    const STORAGE_KEY = "foxdoku_unlocked_level_v1";
+    const STORAGE_KEY = "foxdoku_unlocked_v2";
+    const MAX_LIVES = 3;
 
-    // Her seviyede N x N tahta, bölge matrisi ve doğrulanmış çözüm koordinatları
     const LEVELS = [
       {
         name: "Seviye 1 (5×5)",
@@ -400,11 +402,17 @@
 
     let unlockedMax = Number(localStorage.getItem(STORAGE_KEY) || 0);
     let currentLevel = 0;
-    let mode = "fox"; // "fox" | "x"
-    let lives = 3;
-    let gridState = []; // 0: boş, 1: tilki, 2: X
+    let mode = "smart"; // "smart" | "fox" | "x"
+    let lives = MAX_LIVES;
+    let gridState = [];
     let history = [];
     let solved = false;
+
+    let tapTimer = null;
+    let dragActive = false;
+    let dragTargetVal = 2;
+    let dragSnapshotSaved = false;
+    let dragVisited = new Set();
 
     const boardEl = document.getElementById("board");
     const levelSelectEl = document.getElementById("levelSelect");
@@ -416,11 +424,17 @@
     const hintBtnEl = document.getElementById("hintBtn");
     const clearBtnEl = document.getElementById("clearBtn");
     const resetLevelBtnEl = document.getElementById("resetLevelBtn");
-    const modeFoxBtn = document.getElementById("modeFox");
-    const modeXBtn = document.getElementById("modeX");
     const ruleRegionEl = document.getElementById("ruleRegion");
     const ruleLineEl = document.getElementById("ruleLine");
     const ruleTouchEl = document.getElementById("ruleTouch");
+
+    const modeButtons = {
+      smart: document.getElementById("modeSmart"),
+      fox: document.getElementById("modeFox"),
+      x: document.getElementById("modeX")
+    };
+
+    const cloneState = s => s.map(r => [...r]);
 
     function buildLevelSelect() {
       levelSelectEl.innerHTML = "";
@@ -435,20 +449,17 @@
     }
 
     function initLevel(idx) {
+      clearTimeout(tapTimer);
       currentLevel = idx;
       const size = LEVELS[idx].size;
       gridState = Array.from({ length: size }, () => Array(size).fill(0));
       history = [];
-      lives = 3;
+      lives = MAX_LIVES;
       solved = false;
       nextBtnEl.classList.remove("show");
-      statusMsgEl.textContent = "Bölgelere 1'er tilki yerleştir.";
+      statusMsgEl.textContent = "Tek dokunuş: ✕ (sürükleyerek ele) · Çift dokunuş: 🦊";
       buildLevelSelect();
       render();
-    }
-
-    function cloneState(s) {
-      return s.map(r => [...r]);
     }
 
     function evaluateRules() {
@@ -462,13 +473,8 @@
       }
 
       const conflictSet = new Set();
-      let regionBad = false;
-      let lineBad = false;
-      let touchBad = false;
-
-      const rowMap = new Map();
-      const colMap = new Map();
-      const regMap = new Map();
+      let regionBad = false, lineBad = false, touchBad = false;
+      const rowMap = new Map(), colMap = new Map(), regMap = new Map();
 
       foxes.forEach(([r, c]) => {
         const reg = lvl.regions[r][c];
@@ -477,23 +483,22 @@
         regMap.set(reg, (regMap.get(reg) || []).concat([[r, c]]));
       });
 
-      const markGroup = (map, flagSetter) => {
+      const markDup = (map, onBad) => {
         for (const cells of map.values()) {
           if (cells.length > 1) {
-            flagSetter();
+            onBad();
             cells.forEach(([r, c]) => conflictSet.add(`${r},${c}`));
           }
         }
       };
 
-      markGroup(regMap, () => { regionBad = true; });
-      markGroup(rowMap, () => { lineBad = true; });
-      markGroup(colMap, () => { lineBad = true; });
+      markDup(regMap, () => { regionBad = true; });
+      markDup(rowMap, () => { lineBad = true; });
+      markDup(colMap, () => { lineBad = true; });
 
       for (let i = 0; i < foxes.length; i++) {
         for (let j = i + 1; j < foxes.length; j++) {
-          const [r1, c1] = foxes[i];
-          const [r2, c2] = foxes[j];
+          const [r1, c1] = foxes[i], [r2, c2] = foxes[j];
           if (Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1) {
             touchBad = true;
             conflictSet.add(`${r1},${c1}`);
@@ -502,9 +507,6 @@
         }
       }
 
-      const allPlaced = foxes.length === size;
-      const isWin = allPlaced && !regionBad && !lineBad && !touchBad;
-
       return {
         foxCount: foxes.length,
         size,
@@ -512,157 +514,16 @@
         regionBad,
         lineBad,
         touchBad,
-        isWin
+        isWin: foxes.length === size && !regionBad && !lineBad && !touchBad
       };
     }
 
-    function handleCellAction(r, c, forceX = false) {
+    function placeFox(r, c) {
       if (solved || lives <= 0) return;
-
-      const activeMode = forceX ? "x" : mode;
       const prev = cloneState(gridState);
-      const current = gridState[r][c];
-
-      if (activeMode === "x") {
-        gridState[r][c] = current === 2 ? 0 : 2;
-        history.push(prev);
-        render();
-        return;
-      }
-
-      // Tilki modu
-      if (current === 1) {
-        gridState[r][c] = 0;
-        history.push(prev);
-        statusMsgEl.textContent = "Tilki kaldırıldı.";
-        render();
-        return;
-      }
-
-      gridState[r][c] = 1;
+      gridState[r][c] = gridState[r][c] === 1 ? 0 : 1;
       history.push(prev);
 
-      const evalAfter = evaluateRules();
-      if (evalAfter.conflictSet.has(`${r},${c}`)) {
-        lives = Math.max(0, lives - 1);
-        statusMsgEl.textContent = lives === 0
-          ? "Canlar bitti! Yenile ile tekrar dene."
-          : "Kural ihlali! 1 can gitti.";
-      } else {
-        statusMsgEl.textContent = "İyi gidiyorsun!";
-      }
-
-      render();
-    }
-
-    function render() {
-      const lvl = LEVELS[currentLevel];
-      const size = lvl.size;
-      const res = evaluateRules();
-
-      foxCounterEl.textContent = `🦊 ${res.foxCount}/${size}`;
-      livesBoxEl.textContent = lives > 0 ? "♥".repeat(lives) : "♡";
-      undoBtnEl.disabled = history.length === 0 || solved;
-
-      ruleRegionEl.className = "rule-card" + (res.regionBad ? " bad" : "");
-      ruleLineEl.className   = "rule-card" + (res.lineBad ? " bad" : "");
-      ruleTouchEl.className  = "rule-card" + (res.touchBad ? " bad" : "");
-
-      boardEl.style.gridTemplateColumns = `repeat(${size}, minmax(0, 1fr))`;
-      boardEl.innerHTML = "";
-
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          const reg = lvl.regions[r][c];
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "cell";
-          btn.dataset.r = String(reg);
-
-          if (r === 0 || lvl.regions[r - 1][c] !== reg) btn.classList.add("b-top");
-          if (r === size - 1 || lvl.regions[r + 1][c] !== reg) btn.classList.add("b-bottom");
-          if (c === 0 || lvl.regions[r][c - 1] !== reg) btn.classList.add("b-left");
-          if (c === size - 1 || lvl.regions[r][c + 1] !== reg) btn.classList.add("b-right");
-
-          if (gridState[r][c] === 1) btn.classList.add("fox");
-          if (gridState[r][c] === 2) btn.classList.add("mark-x");
-          if (res.conflictSet.has(`${r},${c}`)) btn.classList.add("conflict");
-
-          btn.addEventListener("click", () => handleCellAction(r, c, false));
-          btn.addEventListener("contextmenu", (e) => {
-            e.preventDefault();
-            handleCellAction(r, c, true);
-          });
-
-          boardEl.appendChild(btn);
-        }
-      }
-
-      if (res.isWin) {
-        solved = true;
-        ruleRegionEl.className = "rule-card ok";
-        ruleLineEl.className = "rule-card ok";
-        ruleTouchEl.className = "rule-card ok";
-        statusMsgEl.textContent = "Tebrikler! Seviye tamamlandı.";
-
-        if (currentLevel + 1 < LEVELS.length) {
-          unlockedMax = Math.max(unlockedMax, currentLevel + 1);
-          localStorage.setItem(STORAGE_KEY, String(unlockedMax));
-          buildLevelSelect();
-          nextBtnEl.classList.add("show");
-        } else {
-          statusMsgEl.textContent = "Tüm seviyeleri bitirdin!";
-        }
-      }
-    }
-
-    modeFoxBtn.addEventListener("click", () => {
-      mode = "fox";
-      modeFoxBtn.classList.add("active");
-      modeXBtn.classList.remove("active");
-    });
-
-    modeXBtn.addEventListener("click", () => {
-      mode = "x";
-      modeXBtn.classList.add("active");
-      modeFoxBtn.classList.remove("active");
-    });
-
-    undoBtnEl.addEventListener("click", () => {
-      if (!history.length || solved) return;
-      gridState = history.pop();
-      statusMsgEl.textContent = "Son hamle geri alındı.";
-      render();
-    });
-
-    hintBtnEl.addEventListener("click", () => {
-      if (solved || lives <= 0) return;
-      const sol = LEVELS[currentLevel].solution;
-      const target = sol.find(([r, c]) => gridState[r][c] !== 1);
-      if (!target) return;
-
-      history.push(cloneState(gridState));
-      gridState[target[0]][target[1]] = 1;
-      statusMsgEl.textContent = "İpucu: 1 tilki yerleştirildi.";
-      render();
-    });
-
-    clearBtnEl.addEventListener("click", () => {
-      if (solved) return;
-      history.push(cloneState(gridState));
-      const size = LEVELS[currentLevel].size;
-      gridState = Array.from({ length: size }, () => Array(size).fill(0));
-      statusMsgEl.textContent = "Tahta temizlendi.";
-      render();
-    });
-
-    resetLevelBtnEl.addEventListener("click", () => initLevel(currentLevel));
-    nextBtnEl.addEventListener("click", () => {
-      if (currentLevel + 1 < LEVELS.length) initLevel(currentLevel + 1);
-    });
-    levelSelectEl.addEventListener("change", (e) => initLevel(Number(e.target.value)));
-
-    initLevel(0);
-  </script>
-</body>
-</html>
+      if (gridState[r][c] === 1) {
+        const ev = evaluateRules();
+        if (ev.conflictSet.has(`${r},${c}`))
