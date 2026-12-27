@@ -1,66 +1,84 @@
-name: Build Android AAB
+name: Build TWA AAB
 
 on:
   workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
-    env:
-      ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
-      ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Setup Python 3.11
-        uses: actions/setup-python@v5
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
-          python-version: "3.11"
+          distribution: temurin
+          java-version: '17'
 
-      - name: Cache Buildozer
-        uses: actions/cache@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          path: |
-            ~/.buildozer
-            .buildozer
-          key: buildozer-py311-api35-v1
+          node-version: '20'
 
-      - name: Install dependencies
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+
+      - name: Generate Keystore
         run: |
-          set -e
-          sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends git zip unzip curl openjdk-17-jdk autoconf automake libtool libltdl-dev pkg-config m4 zlib1g-dev libncurses5-dev cmake libffi-dev libssl-dev
-          python -m pip install --upgrade pip setuptools wheel
-          python -m pip install buildozer==1.6.0 virtualenv cython==0.29.36
+          keytool -genkeypair -v \
+            -keystore android.keystore \
+            -alias foxdoku \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass foxdoku123 -keypass foxdoku123 \
+            -dname "CN=Foxdoku, OU=Game, O=Foxdoku, L=Tokat, S=Tokat, C=TR"
 
-      - name: Prepare Android SDK
+      - name: Create twa-manifest.json
         run: |
-          set -e
-          SDK_BIN="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin"
-          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools" "$ANDROID_SDK_ROOT/tools/bin"
-          if [ ! -x "$SDK_BIN/sdkmanager" ]; then
-            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
-            rm -rf /tmp/cmdtools_extract && mkdir -p /tmp/cmdtools_extract
-            unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools_extract
-            rm -rf "$ANDROID_SDK_ROOT/cmdline-tools/latest"
-            mv /tmp/cmdtools_extract/cmdline-tools "$ANDROID_SDK_ROOT/cmdline-tools/latest"
-          fi
-          ln -sf "$SDK_BIN/sdkmanager" "$ANDROID_SDK_ROOT/tools/bin/sdkmanager"
-          yes | "$SDK_BIN/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null || true
-          "$SDK_BIN/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          cat <<EOF > twa-manifest.json
+          {
+            "packageId": "com.osmnfrkndmr.foxdoku",
+            "host": "osmnfrkndmr.github.io",
+            "name": "Foxdoku",
+            "launcherName": "Foxdoku",
+            "display": "standalone",
+            "themeColor": "#F5EFE6",
+            "navigationColor": "#EFE7DC",
+            "backgroundColor": "#EFE7DC",
+            "enableNotifications": false,
+            "startUrl": "/mini-defense/",
+            "iconUrl": "https://raw.githubusercontent.com/twitter/twemoji/master/assets/72x72/1f98a.png",
+            "splashScreenFadeOutDuration": 300,
+            "signingKey": {
+              "path": "./android.keystore",
+              "alias": "foxdoku"
+            },
+            "appVersionName": "1.0.0",
+            "appVersionCode": 1,
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "https://osmnfrkndmr.github.io/mini-defense/manifest.json",
+            "fallbackType": "customtabs",
+            "features": {},
+            "alphaDependencies": { "enabled": false },
+            "enableSiteSettingsShortcut": true,
+            "isChromeOSOnly": false,
+            "isMetaQuest": false,
+            "minSdkVersion": 21,
+            "orientation": "portrait"
+          }
+          EOF
 
-      - name: Build release AAB
+      - name: Build Android App Bundle (.aab)
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: foxdoku123
+          BUBBLEWRAP_KEY_PASSWORD: foxdoku123
         run: |
-          set -e
-          set -o pipefail
-          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$PATH"
-          rm -rf "$ANDROID_SDK_ROOT/build-tools/38.0.0rc2" || true
-          buildozer -v android release 2>&1 | tee /tmp/buildozer.log
+          yes | bubblewrap update --skipVersionUpgrade || true
+          yes | bubblewrap build --skipPwaValidation
 
-      - name: Upload AAB artifact
-        if: always()
+      - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
-          name: mini-defense-aab
-          path: bin/*.aab
-          if-no-files-found: ignore
+          name: foxdoku-aab
+          path: app-release-bundle.aab
