@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Mini Defense</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0d1117;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+    canvas {
+      width: 100vw;
+      height: 100vh;
+      max-width: 540px;
+      background: #161b22;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="540" height="960"></canvas>
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const state = {
+      hp: 100,
+      score: 0,
+      enemies: [],
+      bullets: [],
+      spawnTimer: 0,
+      gameOver: false
+    };
+
+    function shootAt(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * canvas.width;
+      const y = ((clientY - rect.top) / rect.height) * canvas.height;
+      const originX = canvas.width / 2;
+      const originY = canvas.height - 90;
+      const angle = Math.atan2(y - originY, x - originX);
+      state.bullets.push({
+        x: originX,
+        y: originY,
+        vx: Math.cos(angle) * 12,
+        vy: Math.sin(angle) * 12
+      });
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (state.gameOver) {
+        state.hp = 100;
+        state.score = 0;
+        state.enemies = [];
+        state.bullets = [];
+        state.gameOver = false;
+        return;
+      }
+      shootAt(e.clientX, e.clientY);
+    });
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!state.gameOver) {
+        state.spawnTimer++;
+        if (state.spawnTimer % 45 === 0) {
+          state.enemies.push({
+            x: 40 + Math.random() * (canvas.width - 80),
+            y: -20,
+            r: 20,
+            speed: 2.2 + Math.min(4, state.score * 0.05)
+          });
+        }
+
+        for (let i = state.bullets.length - 1; i >= 0; i--) {
+          const b = state.bullets[i];
+          b.x += b.vx;
+          b.y += b.vy;
+          if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
+            state.bullets.splice(i, 1);
+          }
+        }
+
+        for (let i = state.enemies.length - 1; i >= 0; i--) {
+          const en = state.enemies[i];
+          en.y += en.speed;
+
+          for (let j = state.bullets.length - 1; j >= 0; j--) {
+            const b = state.bullets[j];
+            const dx = b.x - en.x;
+            const dy = b.y - en.y;
+            if (dx * dx + dy * dy < (en.r + 6) * (en.r + 6)) {
+              state.enemies.splice(i, 1);
+              state.bullets.splice(j, 1);
+              state.score += 10;
+              break;
+            }
+          }
+
+          if (state.enemies[i] && en.y > canvas.height - 110) {
+            state.enemies.splice(i, 1);
+            state.hp -= 20;
+            if (state.hp <= 0) state.gameOver = true;
+          }
+        }
+      }
+
+      // Kule
+      ctx.fillStyle = "#58a6ff";
+      ctx.beginPath();
+      ctx.arc(canvas.width / 2, canvas.height - 90, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mermiler
+      ctx.fillStyle = "#f2cc60";
+      for (const b of state.bullets) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Düşmanlar
+      ctx.fillStyle = "#f85149";
+      for (const en of state.enemies) {
+        ctx.beginPath();
+        ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // HUD
+      ctx.fillStyle = "#e6edf3";
+      ctx.font = "bold 24px sans-serif";
+      ctx.fillText(`Skor: ${state.score}`, 20, 42);
+      ctx.fillText(`Can: ${Math.max(0, state.hp)}`, canvas.width - 135, 42);
+
+      if (state.gameOver) {
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 36px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Oyun Bitti", canvas.width / 2, canvas.height / 2 - 20);
+        ctx.font = "20px sans-serif";
+        ctx.fillText("Yeniden başlamak için dokun", canvas.width / 2, canvas.height / 2 + 25);
+        ctx.textAlign = "left";
+      }
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
