@@ -21,12 +21,12 @@ jobs:
         run: |
           set -e
           sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends git zip unzip openjdk-17-jdk python3-pip python3-setuptools python3-wheel python3-cython
+          sudo apt-get install -y --no-install-recommends git zip unzip openjdk-17-jdk python3-pip python3-setuptools python3-wheel
           sudo apt-get install -y --no-install-recommends autoconf automake libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev || true
-          python3 -m pip install --break-system-packages --upgrade buildozer virtualenv
-          python3 -m pip install --break-system-packages --force-reinstall cython==0.29.36 || true
+          python3 -m pip install --break-system-packages --upgrade buildozer virtualenv cython==0.29.36
+          export PATH="$PATH:$HOME/.local/bin"
           which git && git --version
-          python3 -c "import Cython; print(Cython.__version__)"
+          which cython && cython --version
 
       - name: Build release AAB
         env:
