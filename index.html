@@ -1,357 +1,426 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <meta name="theme-color" content="#f5efe6" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F5EFE6" />
   <title>Foxdoku</title>
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="./manifest.json" />
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    html, body {
+    :root {
+      --bg-cream: #f5efe6;
+      --surface-card: #fffdf9;
+      --ink-main: #23180f;
+      --ink-muted: #6c5d51;
+      --line-soft: rgba(35, 24, 15, 0.14);
+      --danger-red: #d63a2f;
+      --accent-dark: #23180f;
+
+      /* Pastel bölge renkleri */
+      --reg-0: #f7a8a8;
+      --reg-1: #f9be7c;
+      --reg-2: #fae066;
+      --reg-3: #8fe3f5;
+      --reg-4: #90eab4;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
-      background: #efe7dc;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      color: #1f2937;
-      overflow: hidden;
+      min-height: 100%;
+      background: var(--bg-cream);
+      color: var(--ink-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    .app {
-      width: min(100vw, 480px);
-      height: min(100dvh, 880px);
-      display: flex;
-      flex-direction: column;
-      padding: 16px;
-      gap: 14px;
+
+    .game-shell {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 16px 16px 28px;
     }
-    .top {
+
+    .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
+      margin-bottom: 10px;
     }
+
     .brand {
-      font-size: 22px;
-      font-weight: 900;
-      letter-spacing: -0.4px;
-    }
-    .meta {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      font-weight: 700;
-      font-size: 14px;
-    }
-    .pill {
-      background: #fff;
-      border: 2px solid #e5dccf;
-      border-radius: 999px;
-      padding: 6px 12px;
-    }
-    .rules {
-      background: #fff9f2;
-      border: 2px solid #eadcc9;
-      border-radius: 16px;
-      padding: 10px 12px;
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: #4b5563;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      text-align: center;
-    }
-    .board-wrap {
-      flex: 1;
       display: flex;
       align-items: center;
-      justify-content: center;
-    }
-    .board {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      background: #fff;
-      padding: 8px;
-      border-radius: 22px;
-      box-shadow: 0 14px 35px rgba(31, 41, 55, 0.12);
-      display: grid;
-      gap: 4px;
-    }
-    .cell {
-      border: 0;
-      border-radius: 10px;
-      font-size: clamp(22px, 6vw, 34px);
+      gap: 8px;
+      font-size: 20px;
       font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .status-group {
       display: flex;
       align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.08s ease, box-shadow 0.12s ease;
+      gap: 8px;
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-card);
+      border: 1px solid var(--line-soft);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Kural hapları */
+    .rules-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 12px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .rules-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .rule-pill {
+      flex: 0 0 auto;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(35, 24, 15, 0.12);
+    }
+
+    /* 5x5 tahta kartı */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
+      padding: 10px;
+      border-radius: 18px;
+      background: var(--surface-card);
+      box-shadow: 0 10px 26px rgba(35, 24, 15, 0.08);
+    }
+
+    .cell {
       position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 1.5px solid var(--line-soft);
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+      transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+      cursor: pointer;
+      touch-action: manipulation;
+      background: var(--reg-0);
     }
-    .cell:active { transform: scale(0.94); }
-    .cell.mark { color: rgba(31, 41, 55, 0.45); font-size: clamp(18px, 4.5vw, 24px); }
+
+    .cell[data-region="0"] { background: var(--reg-0); }
+    .cell[data-region="1"] { background: var(--reg-1); }
+    .cell[data-region="2"] { background: var(--reg-2); }
+    .cell[data-region="3"] { background: var(--reg-3); }
+    .cell[data-region="4"] { background: var(--reg-4); }
+
+    .cell:active {
+      transform: scale(0.93);
+    }
+
+    .cell.has-fox::after {
+      content: "🦊";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: clamp(20px, 5.5vw, 30px);
+      animation: foxPop 180ms cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
     .cell.conflict {
-      outline: 3px solid #ef4444;
-      animation: shake 0.25s ease;
+      border-color: var(--danger-red);
+      box-shadow: 0 0 0 2px rgba(214, 58, 47, 0.32);
+      animation: cellShake 260ms ease;
     }
-    @keyframes shake {
+
+    @keyframes foxPop {
+      0% { transform: scale(0.4); opacity: 0.3; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes cellShake {
       0%, 100% { transform: translateX(0); }
       25% { transform: translateX(-4px); }
       75% { transform: translateX(4px); }
     }
-    .controls {
+
+    /* Alt buton çubuğu */
+    .actions-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
     }
-    .btn {
-      border: 0;
-      border-radius: 14px;
-      padding: 13px 10px;
-      font-size: 14px;
-      font-weight: 800;
+
+    .actions-bar button {
+      padding: 11px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(35, 24, 15, 0.14);
+      background: var(--surface-card);
+      color: var(--ink-main);
+      font-weight: 600;
+      font-size: 13px;
       cursor: pointer;
-      background: #1f2937;
-      color: #fff;
+      touch-action: manipulation;
     }
-    .btn.secondary {
-      background: #fff;
-      color: #1f2937;
-      border: 2px solid #dfd3c3;
+
+    .actions-bar button.primary {
+      background: var(--accent-dark);
+      color: #fffdf9;
+      border-color: var(--accent-dark);
     }
-    .banner {
+
+    .actions-bar button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .message-bar {
+      margin-top: 12px;
+      min-height: 22px;
       text-align: center;
-      font-weight: 800;
-      font-size: 14px;
-      min-height: 20px;
-      color: #0f766e;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="top">
+  <main class="game-shell">
+    <header class="top-bar">
       <div class="brand">🦊 Foxdoku</div>
-      <div class="meta">
-        <div class="pill" id="levelPill">Seviye 1</div>
-        <div class="pill" id="livesPill">♥♥♥</div>
+      <div class="status-group">
+        <span id="levelBadge" class="badge">Seviye 1</span>
+        <span id="livesBadge" class="badge">♥♥</span>
       </div>
-    </div>
+    </header>
 
-    <div class="rules">
-      <div>Renk başına <b>1 tilki</b></div>
-      <div>Satır/sütun <b>1 tilki</b></div>
-      <div>Tilkiler <b>değmez</b></div>
-    </div>
+    <section class="rules-bar" aria-label="Kurallar">
+      <span class="rule-pill">Renk başına 1 tilki</span>
+      <span class="rule-pill">Satır/sütun 1 tilki</span>
+      <span class="rule-pill">Tilkiler değmez</span>
+    </section>
 
-    <div class="board-wrap">
-      <div class="board" id="board"></div>
-    </div>
+    <section id="boardGrid" class="board-grid" aria-label="5x5 Bulmaca Tahtası"></section>
 
-    <div class="banner" id="banner"></div>
+    <section class="actions-bar">
+      <button id="undoBtn" type="button" disabled>Geri Al</button>
+      <button id="hintBtn" type="button">İpucu</button>
+      <button id="clearBtn" type="button">Temizle</button>
+      <button id="newPuzzleBtn" type="button" class="primary">Yeni Bulmaca</button>
+    </section>
 
-    <div class="controls">
-      <button class="btn secondary" id="hintBtn">İpucu</button>
-      <button class="btn secondary" id="clearBtn">Temizle</button>
-      <button class="btn" id="nextBtn">Yeni Bulmaca</button>
-    </div>
-  </div>
+    <div id="messageBar" class="message-bar">Tilki yerleştirmek için hücreye dokun.</div>
+  </main>
 
   <script>
-    const ANIMAL = "🦊";
-    const PALETTE = [
-      "#fca5a5", "#fdba74", "#fde047", "#86efac",
-      "#67e8f9", "#93c5fd", "#c4b5fd", "#f9a8d4"
-    ];
+    const SIZE = 5;
 
-    const LEVELS = [
+    // Ekran görüntüsündeki bölge dağılımına yakın örnek bulmacalar
+    const PUZZLES = [
       {
-        size: 5,
         regions: [
-          [0,0,0,1,1],
-          [0,2,0,1,3],
-          [2,2,4,3,3],
-          [2,4,4,4,3],
-          [4,4,4,3,3]
+          [0, 0, 0, 1, 1],
+          [0, 2, 0, 1, 4],
+          [2, 2, 3, 4, 4],
+          [2, 3, 3, 3, 4],
+          [3, 3, 3, 4, 4]
         ],
         solution: [
-          [0,1],[1,3],[2,0],[3,4],[4,2]
+          [0, 1],
+          [1, 3],
+          [2, 0],
+          [3, 4],
+          [4, 2]
         ]
       },
       {
-        size: 6,
         regions: [
-          [0,0,0,1,1,1],
-          [0,2,0,1,3,1],
-          [2,2,2,3,3,5],
-          [4,2,3,3,5,5],
-          [4,4,4,5,5,5],
-          [4,4,5,5,5,5]
+          [0, 0, 1, 1, 1],
+          [0, 2, 2, 1, 4],
+          [0, 2, 3, 4, 4],
+          [2, 3, 3, 3, 4],
+          [3, 3, 4, 4, 4]
         ],
         solution: [
-          [0,2],[1,4],[2,0],[3,5],[4,1],[5,3]
-        ]
-      },
-      {
-        size: 6,
-        regions: [
-          [0,0,1,1,2,2],
-          [0,1,1,2,2,3],
-          [0,4,4,4,3,3],
-          [4,4,5,4,3,3],
-          [5,5,5,5,3,3],
-          [5,5,5,5,3,3]
-        ],
-        solution: [
-          [0,4],[1,0],[2,2],[3,5],[4,1],[5,3]
+          [0, 2],
+          [1, 4],
+          [2, 1],
+          [3, 3],
+          [4, 0]
         ]
       }
     ];
 
-    let levelIdx = 0;
-    let lives = 3;
-    let grid = [];
-    let conflicts = new Set();
+    let puzzleIndex = 0;
+    let lives = 2;
+    let foxes = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
+    let historyStack = [];
 
-    const boardEl = document.getElementById("board");
-    const levelPill = document.getElementById("levelPill");
-    const livesPill = document.getElementById("livesPill");
-    const bannerEl = document.getElementById("banner");
+    const boardEl = document.getElementById("boardGrid");
+    const levelBadgeEl = document.getElementById("levelBadge");
+    const livesBadgeEl = document.getElementById("livesBadge");
+    const messageEl = document.getElementById("messageBar");
+    const undoBtn = document.getElementById("undoBtn");
+    const hintBtn = document.getElementById("hintBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const newPuzzleBtn = document.getElementById("newPuzzleBtn");
 
-    function currentLevel() {
-      return LEVELS[levelIdx % LEVELS.length];
+    function cloneFoxes(arr) {
+      return arr.map((row) => [...row]);
     }
 
-    function loadLevel(idx, resetLives = false) {
-      levelIdx = idx;
-      if (resetLives) lives = 3;
-      const lvl = currentLevel();
-      grid = Array.from({ length: lvl.size }, () => Array(lvl.size).fill(0));
-      conflicts.clear();
-      bannerEl.textContent = "";
-      render();
+    function syncUndoButton() {
+      undoBtn.disabled = historyStack.length === 0;
     }
 
-    function checkConflicts() {
-      const lvl = currentLevel();
-      const n = lvl.size;
-      conflicts.clear();
-      const foxes = [];
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          if (grid[r][c] === 1) foxes.push([r, c]);
+    function getConflicts() {
+      const coords = [];
+      const foxCells = [];
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (foxes[r][c]) foxCells.push({ r, c });
         }
       }
 
-      for (let i = 0; i < foxes.length; i++) {
-        const [r1, c1] = foxes[i];
-        for (let j = i + 1; j < foxes.length; j++) {
-          const [r2, c2] = foxes[j];
-          const sameRow = r1 === r2;
-          const sameCol = c1 === c2;
-          const sameRegion = lvl.regions[r1][c1] === lvl.regions[r2][c2];
-          const touching = Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1;
+      for (let i = 0; i < foxCells.length; i++) {
+        const a = foxCells[i];
+        const regA = PUZZLES[puzzleIndex].regions[a.r][a.c];
+
+        for (let j = i + 1; j < foxCells.length; j++) {
+          const b = foxCells[j];
+          const regB = PUZZLES[puzzleIndex].regions[b.r][b.c];
+
+          const sameRow = a.r === b.r;
+          const sameCol = a.c === b.c;
+          const sameRegion = regA === regB;
+          const touching = Math.abs(a.r - b.r) <= 1 && Math.abs(a.c - b.c) <= 1;
+
           if (sameRow || sameCol || sameRegion || touching) {
-            conflicts.add(`${r1},${c1}`);
-            conflicts.add(`${r2},${c2}`);
+            coords.push(a, b);
           }
         }
       }
-      return foxes.length;
+
+      return coords;
     }
 
     function checkWin() {
-      const lvl = currentLevel();
-      const foxCount = checkConflicts();
-      if (foxCount !== lvl.size || conflicts.size > 0) return false;
-      const rows = new Set(), cols = new Set(), regs = new Set();
-      for (let r = 0; r < lvl.size; r++) {
-        for (let c = 0; c < lvl.size; c++) {
-          if (grid[r][c] === 1) {
-            rows.add(r);
-            cols.add(c);
-            regs.add(lvl.regions[r][c]);
-          }
+      const conflicts = getConflicts();
+      if (conflicts.length > 0) return false;
+
+      let count = 0;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (foxes[r][c]) count++;
         }
       }
-      return rows.size === lvl.size && cols.size === lvl.size && regs.size === lvl.size;
+      return count === SIZE;
     }
 
     function render() {
-      const lvl = currentLevel();
-      const n = lvl.size;
-      levelPill.textContent = `Seviye ${levelIdx + 1}`;
-      livesPill.textContent = "♥".repeat(Math.max(0, lives)) || "0 Can";
+      const puzzle = PUZZLES[puzzleIndex];
+      const conflicts = getConflicts();
+      const conflictSet = new Set(conflicts.map((p) => `${p.r},${p.c}`));
 
-      boardEl.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
-      boardEl.style.gridTemplateRows = `repeat(${n}, 1fr)`;
+      levelBadgeEl.textContent = `Seviye ${puzzleIndex + 1}`;
+      livesBadgeEl.textContent = lives > 0 ? "♥".repeat(lives) : "0";
+      syncUndoButton();
+
       boardEl.innerHTML = "";
-
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
           const btn = document.createElement("button");
+          btn.type = "button";
           btn.className = "cell";
-          const reg = lvl.regions[r][c];
-          btn.style.background = PALETTE[reg % PALETTE.length];
+          btn.dataset.r = String(r);
+          btn.dataset.c = String(c);
+          btn.dataset.region = String(puzzle.regions[r][c]);
 
-          if (conflicts.has(`${r},${c}`)) btn.classList.add("conflict");
-          if (grid[r][c] === 1) {
-            btn.textContent = ANIMAL;
-          } else if (grid[r][c] === 2) {
-            btn.textContent = "✕";
-            btn.classList.add("mark");
-          }
+          if (foxes[r][c]) btn.classList.add("has-fox");
+          if (conflictSet.has(`${r},${c}`)) btn.classList.add("conflict");
 
-          btn.addEventListener("click", () => {
-            if (lives <= 0) return;
-            grid[r][c] = (grid[r][c] + 1) % 3;
-            const hadConflictBefore = conflicts.size;
-            checkConflicts();
-            if (grid[r][c] === 1 && conflicts.has(`${r},${c}`) && hadConflictBefore === 0) {
-              lives = Math.max(0, lives - 1);
-              bannerEl.textContent = "Kural ihlali! 1 can gitti.";
-            } else if (checkWin()) {
-              bannerEl.textContent = "Harika! Bölümü tamamladın 🎉";
-            } else {
-              bannerEl.textContent = "";
-            }
-            render();
-          });
-
+          btn.addEventListener("click", () => toggleFox(r, c));
           boardEl.appendChild(btn);
         }
       }
+
+      if (checkWin()) {
+        messageEl.textContent = "Harika! Seviye tamamlandı.";
+      }
     }
 
-    document.getElementById("hintBtn").addEventListener("click", () => {
-      const lvl = currentLevel();
-      for (const [r, c] of lvl.solution) {
-        if (grid[r][c] !== 1) {
-          grid[r][c] = 1;
-          checkConflicts();
-          bannerEl.textContent = "İpucu: 1 tilki yerleştirildi.";
-          if (checkWin()) bannerEl.textContent = "Harika! Bölümü tamamladın 🎉";
-          render();
-          return;
-        }
+    function toggleFox(r, c) {
+      const prev = cloneFoxes(foxes);
+      historyStack.push(prev);
+
+      foxes[r][c] = !foxes[r][c];
+      const conflicts = getConflicts();
+
+      if (foxes[r][c] && conflicts.some((p) => p.r === r && p.c === c)) {
+        lives = Math.max(0, lives - 1);
+        messageEl.textContent = "Kural ihlali! Satır, sütun, renk veya komşuluk çakıştı.";
+      } else {
+        messageEl.textContent = "Devam et, 5 tilkiyi doğru yerleştir.";
       }
+
+      render();
+    }
+
+    undoBtn.addEventListener("click", () => {
+      if (!historyStack.length) return;
+      foxes = historyStack.pop();
+      messageEl.textContent = "Son hamle geri alındı.";
+      render();
     });
 
-    document.getElementById("clearBtn").addEventListener("click", () => {
-      loadLevel(levelIdx, false);
+    hintBtn.addEventListener("click", () => {
+      const sol = PUZZLES[puzzleIndex].solution;
+      const target = sol.find(([r, c]) => !foxes[r][c]);
+      if (!target) return;
+
+      historyStack.push(cloneFoxes(foxes));
+      foxes[target[0]][target[1]] = true;
+      messageEl.textContent = "İpucu: Bir tilki yerleştirildi.";
+      render();
     });
 
-    document.getElementById("nextBtn").addEventListener("click", () => {
-      loadLevel(levelIdx + 1, lives <= 0);
+    clearBtn.addEventListener("click", () => {
+      historyStack.push(cloneFoxes(foxes));
+      foxes = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
+      messageEl.textContent = "Tahta temizlendi.";
+      render();
     });
 
-    loadLevel(0, true);
+    newPuzzleBtn.addEventListener("click", () => {
+      puzzleIndex = (puzzleIndex + 1) % PUZZLES.length;
+      lives = 2;
+      historyStack = [];
+      foxes = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
+      messageEl.textContent = "Yeni bulmaca yüklendi.";
+      render();
+    });
+
+    render();
   </script>
 </body>
 </html>
