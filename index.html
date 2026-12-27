@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
   <meta name="theme-color" content="#f5efe6" />
   <title>Foxdoku</title>
+  <link rel="manifest" href="manifest.json" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -215,7 +216,7 @@
 
     let levelIdx = 0;
     let lives = 3;
-    let grid = []; // 0: boş, 1: tilki, 2: X
+    let grid = [];
     let conflicts = new Set();
 
     const boardEl = document.getElementById("board");
@@ -321,3 +322,36 @@
               bannerEl.textContent = "";
             }
             render();
+          });
+
+          boardEl.appendChild(btn);
+        }
+      }
+    }
+
+    document.getElementById("hintBtn").addEventListener("click", () => {
+      const lvl = currentLevel();
+      for (const [r, c] of lvl.solution) {
+        if (grid[r][c] !== 1) {
+          grid[r][c] = 1;
+          checkConflicts();
+          bannerEl.textContent = "İpucu: 1 tilki yerleştirildi.";
+          if (checkWin()) bannerEl.textContent = "Harika! Bölümü tamamladın 🎉";
+          render();
+          return;
+        }
+      }
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      loadLevel(levelIdx, false);
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      loadLevel(levelIdx + 1, lives <= 0);
+    });
+
+    loadLevel(0, true);
+  </script>
+</body>
+</html>
