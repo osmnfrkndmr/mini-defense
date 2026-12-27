@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#F5EFE6" />
-  <title>Foxdoku</title>
+  <title>Pandadoku</title>
   <style>
     :root {
       --bg: #f5efe6;
@@ -30,6 +30,7 @@
     }
     .shell { max-width: 460px; margin: 0 auto; padding: 14px 14px 32px; }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .brand { font-weight: 900; font-size: 16px; letter-spacing: -0.2px; }
     select, .pill {
       background: var(--card);
       color: var(--ink);
@@ -39,7 +40,7 @@
       font-weight: 700;
       font-size: 13px;
     }
-    .stats { display: flex; gap: 8px; }
+    .stats { display: flex; gap: 8px; align-items: center; }
     .lives { color: var(--danger); letter-spacing: 1px; }
     .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
     .rule {
@@ -114,17 +115,18 @@
 <body>
   <main class="shell">
     <div class="top">
+      <span class="brand">Pandadoku</span>
       <select id="lvlSelect"></select>
       <div class="stats">
-        <span id="foxCount" class="pill">🦊 1/5</span>
+        <span id="pandaCount" class="pill">🐼 1/5</span>
         <span id="livesBox" class="pill lives">♥♥♥</span>
       </div>
     </div>
 
     <div class="rules">
-      <div id="rReg" class="rule">Her renk için<br>1 tilki</div>
-      <div id="rLine" class="rule">Her satır ve<br>sütunda 1 tilki</div>
-      <div id="rTouch" class="rule">Tilkiler<br>değmez</div>
+      <div id="rReg" class="rule">Her renk için<br>1 panda</div>
+      <div id="rLine" class="rule">Her satır ve<br>sütunda 1 panda</div>
+      <div id="rTouch" class="rule">Pandalar<br>değmez</div>
     </div>
 
     <div class="frame">
@@ -132,8 +134,8 @@
     </div>
 
     <div class="modes">
-      <button id="mSmart" class="ui active" type="button">Dokun / Çift 🦊</button>
-      <button id="mFox" class="ui" type="button">🦊 Kilitli</button>
+      <button id="mSmart" class="ui active" type="button">Dokun / Çift 🐼</button>
+      <button id="mPanda" class="ui" type="button">🐼 Kilitli</button>
       <button id="mX" class="ui" type="button">✕ Kilitli</button>
     </div>
 
@@ -144,16 +146,16 @@
       <button id="btnReset" class="ui" type="button">Yenile</button>
     </div>
 
-    <div id="msg" class="msg">Başlangıç tilkisi hazır · Tek: ✕ (sürükle) · Çift: 🦊</div>
+    <div id="msg" class="msg">Başlangıç pandası hazır · Tek: ✕ (sürükle) · Çift: 🐼</div>
     <button id="btnNext" class="next" type="button">Sonraki Seviye →</button>
 
     <details>
       <summary>Kurallar ve İpuçları</summary>
       <ul>
-        <li>Her renkli bölgede tam 1 tilki olmalı.</li>
-        <li>Aynı satır ve sütunda 1'den fazla tilki olamaz.</li>
-        <li>Tilkiler yatay, dikey veya çapraz komşu olamaz (8 komşu).</li>
-        <li>Yanlış tilki 1 kalp götürür (3 kalp).</li>
+        <li>Her renkli bölgede tam 1 panda olmalı.</li>
+        <li>Aynı satır ve sütunda 1'den fazla panda olamaz.</li>
+        <li>Pandalar yatay, dikey veya çapraz komşu olamaz (8 komşu).</li>
+        <li>Yanlış panda 1 kalp götürür (3 kalp).</li>
       </ul>
     </details>
   </main>
@@ -205,7 +207,7 @@
       ];
 
       var unlocked = 0;
-      try { unlocked = Number(localStorage.getItem("foxdoku_u") || 0) || 0; } catch (e) {}
+      try { unlocked = Number(localStorage.getItem("pandadoku_u") || 0) || 0; } catch (e) {}
 
       var lvlIdx = 0;
       var mode = "smart";
@@ -261,7 +263,7 @@
         lives = 3;
         solved = false;
         $("btnNext").classList.remove("show");
-        msg.textContent = "Başlangıç tilkisi hazır · Tek: ✕ (sürükle) · Çift: 🦊";
+        msg.textContent = "Başlangıç pandası hazır · Tek: ✕ (sürükle) · Çift: 🐼";
         rebuildSelect();
         render();
       }
@@ -269,10 +271,10 @@
       function check() {
         var l = LEVELS[lvlIdx];
         var n = l.size;
-        var foxes = [];
+        var pandas = [];
         for (var r = 0; r < n; r++) {
           for (var c = 0; c < n; c++) {
-            if (grid[r][c] === 1) foxes.push([r, c]);
+            if (grid[r][c] === 1) pandas.push([r, c]);
           }
         }
 
@@ -280,9 +282,9 @@
         var rm = {}, cm = {}, gm = {};
         var regB = false, lineB = false, touchB = false;
 
-        for (var i = 0; i < foxes.length; i++) {
-          var fr = foxes[i][0];
-          var fc = foxes[i][1];
+        for (var i = 0; i < pandas.length; i++) {
+          var fr = pandas[i][0];
+          var fc = pandas[i][1];
           var g = l.regions[fr][fc];
           if (!rm[fr]) rm[fr] = [];
           if (!cm[fc]) cm[fc] = [];
@@ -308,10 +310,10 @@
         markDup(rm, "line");
         markDup(cm, "line");
 
-        for (var a = 0; a < foxes.length; a++) {
-          for (var b = a + 1; b < foxes.length; b++) {
-            var r1 = foxes[a][0], c1 = foxes[a][1];
-            var r2 = foxes[b][0], c2 = foxes[b][1];
+        for (var a = 0; a < pandas.length; a++) {
+          for (var b = a + 1; b < pandas.length; b++) {
+            var r1 = pandas[a][0], c1 = pandas[a][1];
+            var r2 = pandas[b][0], c2 = pandas[b][1];
             if (Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1) {
               touchB = true;
               bad[key(r1, c1)] = true;
@@ -321,17 +323,17 @@
         }
 
         return {
-          count: foxes.length,
+          count: pandas.length,
           n: n,
           bad: bad,
           regB: regB,
           lineB: lineB,
           touchB: touchB,
-          win: foxes.length === n && !regB && !lineB && !touchB
+          win: pandas.length === n && !regB && !lineB && !touchB
         };
       }
 
-      function toggleFox(r, c) {
+      function togglePanda(r, c) {
         if (solved || lives <= 0 || isPreset(r, c)) return;
         hist.push(clone(grid));
         grid[r][c] = grid[r][c] === 1 ? 0 : 1;
@@ -358,8 +360,8 @@
             return;
           }
           if (isPreset(r, c)) return;
-          if (mode === "fox") {
-            toggleFox(r, c);
+          if (mode === "panda") {
+            togglePanda(r, c);
             return;
           }
           dragging = true;
@@ -399,7 +401,7 @@
           if (tapTimer) {
             clearTimeout(tapTimer);
             tapTimer = null;
-            toggleFox(r, c);
+            togglePanda(r, c);
           } else {
             tapTimer = setTimeout(function () {
               tapTimer = null;
@@ -418,7 +420,7 @@
         var n = l.size;
         var st = check();
 
-        $("foxCount").textContent = "🦊 " + st.count + "/" + n;
+        $("pandaCount").textContent = "🐼 " + st.count + "/" + n;
         $("livesBox").textContent = lives > 0 ? "♥".repeat(lives) : "♡";
         $("btnUndo").disabled = hist.length === 0 || solved;
         $("rReg").className = "rule" + (st.regB ? " bad" : "");
@@ -436,7 +438,7 @@
             b.className = "cell";
             b.style.background = COLORS[reg % COLORS.length];
             if (isPreset(r, c)) b.classList.add("preset");
-            if (grid[r][c] === 1) b.textContent = "🦊";
+            if (grid[r][c] === 1) b.textContent = "🐼";
             if (grid[r][c] === 2) {
               b.textContent = "✕";
               b.classList.add("is-x");
@@ -455,7 +457,7 @@
           msg.textContent = "Harika! Seviye tamamlandı.";
           if (lvlIdx + 1 < LEVELS.length) {
             unlocked = Math.max(unlocked, lvlIdx + 1);
-            try { localStorage.setItem("foxdoku_u", String(unlocked)); } catch (e) {}
+            try { localStorage.setItem("pandadoku_u", String(unlocked)); } catch (e) {}
             rebuildSelect();
             $("btnNext").classList.add("show");
           }
@@ -467,12 +469,12 @@
       function setMode(m) {
         mode = m;
         $("mSmart").classList.toggle("active", m === "smart");
-        $("mFox").classList.toggle("active", m === "fox");
+        $("mPanda").classList.toggle("active", m === "panda");
         $("mX").classList.toggle("active", m === "x");
       }
 
       $("mSmart").onclick = function () { setMode("smart"); };
-      $("mFox").onclick = function () { setMode("fox"); };
+      $("mPanda").onclick = function () { setMode("panda"); };
       $("mX").onclick = function () { setMode("x"); };
       $("btnUndo").onclick = function () {
         if (hist.length && !solved) {
