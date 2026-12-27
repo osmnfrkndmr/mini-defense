@@ -5,94 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#F5EFE6" />
   <title>Foxdoku</title>
-  <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
-      --bg-cream: #f5efe6;
-      --surface-card: #fffdf9;
-      --ink-main: #23180f;
-      --ink-muted: #6c5d51;
-      --border-strong: #2b211a;
-      --border-soft: rgba(43, 33, 26, 0.16);
+      --bg: #f5efe6;
+      --card: #fffdf9;
+      --ink: #23180f;
+      --muted: #6c5d51;
+      --line: #2b211a;
+      --soft: rgba(43, 33, 26, 0.16);
       --danger: #d63a2f;
       --ok: #2e8b57;
-      --accent: #23180f;
-      --mark-x: #4d7298;
-
-      --c0: #f49bb2;
-      --c1: #f7b267;
-      --c2: #f7dc5c;
-      --c3: #7fd8f0;
-      --c4: #8ae2a8;
-      --c5: #c3a6f5;
+      --xcol: #4d7298;
     }
-
     * { box-sizing: border-box; }
-
     html, body {
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background: var(--bg-cream);
-      color: var(--ink-main);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
       user-select: none;
-      -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
-
-    .shell {
-      max-width: 460px;
-      margin: 0 auto;
-      padding: 14px 14px 32px;
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .level-select {
-      padding: 7px 12px;
+    .shell { max-width: 460px; margin: 0 auto; padding: 14px 14px 32px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    select, .pill {
+      background: var(--card);
+      color: var(--ink);
+      border: 1.5px solid var(--soft);
       border-radius: 999px;
-      border: 1.5px solid var(--border-soft);
-      background: var(--surface-card);
-      color: var(--ink-main);
+      padding: 6px 12px;
       font-weight: 700;
-      font-size: 14px;
-    }
-
-    .stats {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .pill-stat {
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: var(--surface-card);
-      border: 1.5px solid var(--border-soft);
       font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
     }
-
+    .stats { display: flex; gap: 8px; }
     .lives { color: var(--danger); letter-spacing: 1px; }
-
-    .rules-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 7px;
-      margin-bottom: 10px;
-    }
-
-    .rule-card {
-      background: var(--surface-card);
-      border: 1.5px solid var(--border-soft);
+    .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
+    .rule {
+      background: var(--card);
+      border: 1.5px solid var(--soft);
       border-radius: 12px;
       padding: 8px 6px;
       text-align: center;
@@ -100,121 +52,279 @@
       font-weight: 600;
       line-height: 1.25;
     }
-
-    .rule-card.ok { border-color: var(--ok); background: #eefaf2; }
-    .rule-card.bad { border-color: var(--danger); background: #fff0ef; color: var(--danger); }
-
-    .board-frame {
-      background: var(--surface-card);
+    .rule.ok { border-color: var(--ok); background: #eefaf2; }
+    .rule.bad { border-color: var(--danger); background: #fff0ef; color: var(--danger); }
+    .frame {
+      background: var(--card);
       padding: 8px;
       border-radius: 20px;
-      border: 2px solid var(--border-soft);
+      border: 2px solid var(--soft);
       box-shadow: 0 12px 28px rgba(35, 24, 15, 0.09);
     }
-
     .board {
       display: grid;
       border-radius: 14px;
       overflow: hidden;
-      border: 2.5px solid var(--border-strong);
+      border: 2.5px solid var(--line);
       touch-action: none;
     }
-
     .cell {
       position: relative;
       aspect-ratio: 1 / 1;
       border: 0;
       padding: 0;
-      background: var(--c0);
       cursor: pointer;
       display: grid;
       place-items: center;
-      transition: transform 110ms ease, filter 140ms ease;
-    }
-
-    .cell[data-reg="0"] { background: var(--c0); }
-    .cell[data-reg="1"] { background: var(--c1); }
-    .cell[data-reg="2"] { background: var(--c2); }
-    .cell[data-reg="3"] { background: var(--c3); }
-    .cell[data-reg="4"] { background: var(--c4); }
-    .cell[data-reg="5"] { background: var(--c5); }
-
-    .cell.b-top    { border-top: 2.5px solid var(--border-strong); }
-    .cell.b-bottom { border-bottom: 2.5px solid var(--border-strong); }
-    .cell.b-left   { border-left: 2.5px solid var(--border-strong); }
-    .cell.b-right  { border-right: 2.5px solid var(--border-strong); }
-
-    .cell:not(.b-top)  { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
-    .cell:not(.b-left) { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.35); }
-
-    .cell.fox::after {
-      content: "\1F98A";
-      font-size: clamp(22px, 6.2vw, 34px);
-      animation: popIn 170ms cubic-bezier(0.2, 1.35, 0.4, 1);
-    }
-
-    .cell.mark-x::after {
-      content: "\2715";
-      font-size: clamp(18px, 5vw, 26px);
+      font-size: clamp(20px, 5.8vw, 32px);
       font-weight: 800;
-      color: var(--mark-x);
-      animation: popIn 130ms ease;
     }
-
-    .cell.conflict {
-      filter: saturate(1.35);
-      box-shadow: inset 0 0 0 3px var(--danger) !important;
-      animation: shake 260ms ease;
-    }
-
-    @keyframes popIn {
-      0% { transform: scale(0.35); opacity: 0.2; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-4px); }
-      75% { transform: translateX(4px); }
-    }
-
-    .mode-bar {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 7px;
-      margin-top: 12px;
-    }
-
-    .mode-btn {
-      padding: 10px 6px;
-      border-radius: 13px;
-      border: 1.5px solid var(--border-soft);
-      background: var(--surface-card);
-      color: var(--ink-main);
-      font-weight: 700;
-      font-size: 12.5px;
-      cursor: pointer;
-    }
-
-    .mode-btn.active {
-      border-color: var(--accent);
-      background: var(--accent);
-      color: #fffdf9;
-    }
-
-    .actions {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 7px;
-      margin-top: 8px;
-    }
-
-    .actions button {
+    .b-t { border-top: 2.5px solid var(--line); }
+    .b-b { border-bottom: 2.5px solid var(--line); }
+    .b-l { border-left: 2.5px solid var(--line); }
+    .b-r { border-right: 2.5px solid var(--line); }
+    .is-x { color: var(--xcol); font-size: clamp(18px, 5vw, 26px); }
+    .conflict { box-shadow: inset 0 0 0 3px var(--danger); }
+    .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 12px; }
+    .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
+    button.ui {
       padding: 10px 6px;
       border-radius: 12px;
-      border: 1.5px solid var(--border-soft);
-      background: var(--surface-card);
-      color: var(--ink-main);
+      border: 1.5px solid var(--soft);
+      background: var(--card);
+      color: var(--ink);
       font-weight: 700;
       font-size: 12.5px;
       cursor: pointer;
+    }
+    button.ui.active { background: var(--ink); color: #fffdf9; border-color: var(--ink); }
+    button.ui:disabled { opacity: 0.45; }
+    .msg { margin-top: 11px; text-align: center; font-size: 13px; font-weight: 600; color: var(--muted); min-height: 20px; }
+    .next { display: none; width: 100%; margin-top: 10px; padding: 12px; border: 0; border-radius: 14px; background: var(--ok); color: #fff; font-weight: 800; font-size: 15px; }
+    .next.show { display: block; }
+    details { margin-top: 14px; background: var(--card); border: 1.5px solid var(--soft); border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; }
+    summary { font-weight: 700; cursor: pointer; }
+    ul { margin: 8px 0 0; padding-left: 18px; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="top">
+      <select id="lvlSelect"></select>
+      <div class="stats">
+        <span id="foxCount" class="pill">🦊 0/5</span>
+        <span id="livesBox" class="pill lives">♥♥♥</span>
+      </div>
+    </div>
+
+    <div class="rules">
+      <div id="rReg" class="rule">Her renk için<br>1 tilki</div>
+      <div id="rLine" class="rule">Her satır ve<br>sütunda 1 tilki</div>
+      <div id="rTouch" class="rule">Tilkiler<br>değmez</div>
+    </div>
+
+    <div class="frame">
+      <div id="board" class="board"></div>
+    </div>
+
+    <div class="modes">
+      <button id="mSmart" class="ui active" type="button">Dokun / Çift 🦊</button>
+      <button id="mFox" class="ui" type="button">🦊 Kilitli</button>
+      <button id="mX" class="ui" type="button">✕ Kilitli</button>
+    </div>
+
+    <div class="actions">
+      <button id="btnUndo" class="ui" type="button" disabled>Geri Al</button>
+      <button id="btnHint" class="ui" type="button">İpucu</button>
+      <button id="btnClear" class="ui" type="button">Temizle</button>
+      <button id="btnReset" class="ui" type="button">Yenile</button>
+    </div>
+
+    <div id="msg" class="msg">Tek dokunuş: ✕ (sürükle) · Çift dokunuş: 🦊</div>
+    <button id="btnNext" class="next" type="button">Sonraki Seviye →</button>
+
+    <details>
+      <summary>Kurallar ve İpuçları</summary>
+      <ul>
+        <li>Her renkli bölgede tam 1 tilki olmalı.</li>
+        <li>Aynı satır ve sütunda 1'den fazla tilki olamaz.</li>
+        <li>Tilkiler yatay, dikey veya çapraz komşu olamaz (8 komşu).</li>
+        <li>Yanlış tilki 1 kalp götürür (3 kalp).</li>
+      </ul>
+    </details>
+  </main>
+
+  <script>
+    (function () {
+      const COLORS = ["#f49bb2", "#f7b267", "#f7dc5c", "#7fd8f0", "#8ae2a8", "#c3a6f5"];
+      const LEVELS = [
+        { name: "Seviye 1 (5×5)", size: 5,
+          regions: [[0,0,0,1,1],[0,2,0,1,4],[2,2,3,4,4],[2,3,3,3,4],[3,3,3,4,4]],
+          sol: [[0,1],[1,3],[2,0],[3,4],[4,2]] },
+        { name: "Seviye 2 (5×5)", size: 5,
+          regions: [[0,0,1,1,1],[0,2,2,1,4],[0,2,3,4,4],[2,3,3,3,4],[3,3,4,4,4]],
+          sol: [[0,2],[1,4],[2,1],[3,3],[4,0]] },
+        { name: "Seviye 3 (6×6)", size: 6,
+          regions: [[0,0,0,1,1,2],[0,3,0,1,2,2],[3,3,3,1,2,5],[3,4,4,4,5,5],[4,4,1,4,5,5],[3,0,1,2,5,5]],
+          sol: [[0,1],[1,4],[2,0],[3,5],[4,2],[5,3]] }
+      ];
+
+      let unlocked = 0;
+      try { unlocked = Number(localStorage.getItem("foxdoku_u") || 0) || 0; } catch (e) {}
+
+      let lvlIdx = 0, mode = "smart", lives = 3, solved = false;
+      let grid = [], hist = [], tapTimer = null, dragging = false, dragVal = 2, dragSaved = false, seen = new Set();
+
+      const $ = id => document.getElementById(id);
+      const board = $("board"), sel = $("lvlSelect"), msg = $("msg");
+      const clone = g => g.map(r => r.slice());
+      const key = (r, c) => r + "," + c;
+
+      function rebuildSelect() {
+        sel.innerHTML = "";
+        LEVELS.forEach((l, i) => {
+          const o = document.createElement("option");
+          o.value = i;
+          o.disabled = i > unlocked;
+          o.textContent = (i > unlocked ? "🔒 " : "") + l.name;
+          sel.appendChild(o);
+        });
+        sel.value = String(lvlIdx);
+      }
+
+      function startLevel(i) {
+        clearTimeout(tapTimer);
+        lvlIdx = i;
+        const n = LEVELS[i].size;
+        grid = Array.from({ length: n }, () => Array(n).fill(0));
+        hist = []; lives = 3; solved = false;
+        $("btnNext").classList.remove("show");
+        msg.textContent = "Tek dokunuş: ✕ (sürükle) · Çift dokunuş: 🦊";
+        rebuildSelect();
+        render();
+      }
+
+      function check() {
+        const l = LEVELS[lvlIdx], n = l.size, foxes = [];
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (grid[r][c] === 1) foxes.push([r, c]);
+
+        const bad = new Set(), rm = new Map(), cm = new Map(), gm = new Map();
+        let regB = false, lineB = false, touchB = false;
+        foxes.forEach(([r, c]) => {
+          const g = l.regions[r][c];
+          rm.set(r, (rm.get(r) || []).concat([[r, c]]));
+          cm.set(c, (cm.get(c) || []).concat([[r, c]]));
+          gm.set(g, (gm.get(g) || []).concat([[r, c]]));
+        });
+        const dup = (m, fn) => m.forEach(arr => { if (arr.length > 1) { fn(); arr.forEach(([r, c]) => bad.add(key(r, c))); } });
+        dup(gm, () => regB = true); dup(rm, () => lineB = true); dup(cm, () => lineB = true);
+
+        for (let i = 0; i < foxes.length; i++) for (let j = i + 1; j < foxes.length; j++) {
+          const [r1, c1] = foxes[i], [r2, c2] = foxes[j];
+          if (Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1) {
+            touchB = true; bad.add(key(r1, c1)); bad.add(key(r2, c2));
+          }
+        }
+        return { count: foxes.length, n, bad, regB, lineB, touchB, win: foxes.length === n && !regB && !lineB && !touchB };
+      }
+
+      function toggleFox(r, c) {
+        if (solved || lives <= 0) return;
+        hist.push(clone(grid));
+        grid[r][c] = grid[r][c] === 1 ? 0 : 1;
+        if (grid[r][c] === 1 && check().bad.has(key(r, c))) {
+          lives = Math.max(0, lives - 1);
+          msg.textContent = lives ? "Kural ihlali! 1 kalp gitti." : "Kalpler bitti! Yenile'ye bas.";
+        }
+        render();
+      }
+
+      function toggleX(r, c, save) {
+        if (solved || lives <= 0 || grid[r][c] === 1) return;
+        if (save) hist.push(clone(grid));
+        grid[r][c] = grid[r][c] === 2 ? 0 : 2;
+        render();
+      }
+
+      function render() {
+        const l = LEVELS[lvlIdx], n = l.size, st = check();
+        $("foxCount").textContent = "🦊 " + st.count + "/" + n;
+        $("livesBox").textContent = lives > 0 ? "♥".repeat(lives) : "♡";
+        $("btnUndo").disabled = !hist.length || solved;
+        $("rReg").className = "rule" + (st.regB ? " bad" : "");
+        $("rLine").className = "rule" + (st.lineB ? " bad" : "");
+        $("rTouch").className = "rule" + (st.touchB ? " bad" : "");
+
+        board.style.gridTemplateColumns = "repeat(" + n + ", minmax(0, 1fr))";
+        board.innerHTML = "";
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+          const reg = l.regions[r][c], b = document.createElement("button");
+          b.type = "button";
+          b.className = "cell";
+          b.style.background = COLORS[reg % COLORS.length];
+          if (r === 0 || l.regions[r-1][c] !== reg) b.classList.add("b-t");
+          if (r === n-1 || l.regions[r+1][c] !== reg) b.classList.add("b-b");
+          if (c === 0 || l.regions[r][c-1] !== reg) b.classList.add("b-l");
+          if (c === n-1 || l.regions[r][c+1] !== reg) b.classList.add("b-r");
+          if (grid[r][c] === 1) b.textContent = "🦊";
+          if (grid[r][c] === 2) { b.textContent = "✕"; b.classList.add("is-x"); }
+          if (st.bad.has(key(r, c))) b.classList.add("conflict");
+
+          b.addEventListener("pointerdown", e => {
+            if (solved || lives <= 0) return;
+            if (e.button === 2) { e.preventDefault(); toggleX(r, c, true); return; }
+            if (mode === "fox") { toggleFox(r, c); return; }
+            dragging = true; dragSaved = false; seen = new Set([key(r, c)]);
+            dragVal = grid[r][c] === 2 ? 0 : 2;
+            if (mode === "x") { hist.push(clone(grid)); dragSaved = true; if (grid[r][c] !== 1) grid[r][c] = dragVal; render(); }
+          });
+          b.addEventListener("pointerenter", () => {
+            if (!dragging || solved || lives <= 0) return;
+            const k = key(r, c); if (seen.has(k)) return; seen.add(k);
+            if (!dragSaved) { hist.push(clone(grid)); dragSaved = true; }
+            if (grid[r][c] !== 1) { grid[r][c] = dragVal; render(); }
+          });
+          b.addEventListener("click", () => {
+            if (mode !== "smart" || solved || lives <= 0) return;
+            if (dragSaved) { dragSaved = false; return; }
+            if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; toggleFox(r, c); }
+            else tapTimer = setTimeout(() => { tapTimer = null; toggleX(r, c, true); }, 190);
+          });
+          b.addEventListener("contextmenu", e => e.preventDefault());
+          board.appendChild(b);
+        }
+
+        if (st.win) {
+          solved = true;
+          $("rReg").className = $("rLine").className = $("rTouch").className = "rule ok";
+          msg.textContent = "Harika! Seviye tamamlandı.";
+          if (lvlIdx + 1 < LEVELS.length) {
+            unlocked = Math.max(unlocked, lvlIdx + 1);
+            try { localStorage.setItem("foxdoku_u", String(unlocked)); } catch (e) {}
+            rebuildSelect();
+            $("btnNext").classList.add("show");
+          }
+        }
+      }
+
+      window.addEventListener("pointerup", () => { dragging = false; });
+      const setMode = m => { mode = m; $("mSmart").classList.toggle("active", m==="smart"); $("mFox").classList.toggle("active", m==="fox"); $("mX").classList.toggle("active", m==="x"); };
+      $("mSmart").onclick = () => setMode("smart");
+      $("mFox").onclick = () => setMode("fox");
+      $("mX").onclick = () => setMode("x");
+      $("btnUndo").onclick = () => { if (hist.length && !solved) { grid = hist.pop(); render(); } };
+      $("btnHint").onclick = () => {
+        if (solved || lives <= 0) return;
+        const p = LEVELS[lvlIdx].sol.find(([r, c]) => grid[r][c] !== 1);
+        if (!p) return; hist.push(clone(grid)); grid[p[0]][p[1]] = 1; render();
+      };
+      $("btnClear").onclick = () => { if (!solved) { hist.push(clone(grid)); const n = LEVELS[lvlIdx].size; grid = Array.from({ length: n }, () => Array(n).fill(0)); render(); } };
+      $("btnReset").onclick = () => startLevel(lvlIdx);
+      $("btnNext").onclick = () => { if (lvlIdx + 1 < LEVELS.length) startLevel(lvlIdx + 1); };
+      sel.onchange = e => startLevel(Number(e.target.value));
+
+      startLevel(0);
+    })();
+  </script>
+</body>
+</html>
