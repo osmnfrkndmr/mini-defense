@@ -11,7 +11,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -19,15 +19,13 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          api-level: 34
-          build-tools: 34.0.0
           packages: platform-tools
           accept-android-sdk-licenses: true
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install Bubblewrap CLI
         run: npm install -g @bubblewrap/cli
@@ -113,3 +111,26 @@ jobs:
         with:
           name: foxdoku-aab
           path: "**/*.aab"
+
+      - name: Build Release APK
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: foxdoku123
+          BUBBLEWRAP_KEY_PASSWORD: foxdoku123
+        run: |
+          chmod +x gradlew 2>/dev/null || true
+          if [ -x "./gradlew" ]; then
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/android.keystore" \
+              -Pandroid.injected.signing.store.password=foxdoku123 \
+              -Pandroid.injected.signing.key.alias=foxdoku \
+              -Pandroid.injected.signing.key.password=foxdoku123
+          else
+            gradle assembleRelease
+          fi
+          find . -name "*.apk" -print
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: foxdoku-apk
+          path: "**/*.apk"
