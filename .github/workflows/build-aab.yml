@@ -74,11 +74,14 @@ jobs:
           BUBBLEWRAP_KEYSTORE_PASSWORD: foxdoku123
           BUBBLEWRAP_KEY_PASSWORD: foxdoku123
         run: |
-          yes | bubblewrap update --skipVersionUpgrade || true
-          yes | bubblewrap build --skipPwaValidation
+          bubblewrap update --skipVersionUpgrade --no-accept-sdk-licenses || true
+          bubblewrap build --skipPwaValidation
+
+      - name: Locate AAB
+        run: find . -name "*.aab" -print
 
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
           name: foxdoku-aab
-          path: app-release-bundle.aab
+          path: "**/app-release.aab"
