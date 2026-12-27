@@ -9,8 +9,8 @@ jobs:
     env:
       ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
       ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
-      PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/runner/.local/bin:/home/runner/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin:/home/runner/.buildozer/android/platform/android-sdk/platform-tools
-
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Cache Buildozer
         uses: actions/cache@v4
@@ -18,7 +18,7 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-pygame-api35-diag-v6
+          key: buildozer-${{ runner.os }}-pygame-api35-diag-v8
 
       - name: Install dependencies
         run: |
@@ -29,38 +29,48 @@ jobs:
           python3 -m pip install --break-system-packages --upgrade pip setuptools wheel
           python3 -m pip install --break-system-packages buildozer==1.6.0 virtualenv cython==0.29.36
           CYTHON_BIN="$(command -v cython || find / -name cython -type f -executable 2>/dev/null | head -n 1)"
-          echo "CYTHON_BIN=$CYTHON_BIN"
-          test -n "$CYTHON_BIN"
           sudo ln -sf "$CYTHON_BIN" /usr/local/bin/cython
           cython --version
-          git --version
 
       - name: Prepare Android SDK
         run: |
           set -e
+          SDK_BIN="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin"
           mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools" "$ANDROID_SDK_ROOT/tools/bin"
-          if [ ! -x "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+          if [ ! -x "$SDK_BIN/sdkmanager" ]; then
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
             rm -rf /tmp/cmdtools_extract && mkdir -p /tmp/cmdtools_extract
             unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools_extract
             rm -rf "$ANDROID_SDK_ROOT/cmdline-tools/latest"
             mv /tmp/cmdtools_extract/cmdline-tools "$ANDROID_SDK_ROOT/cmdline-tools/latest"
           fi
-          ln -sf "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_SDK_ROOT/tools/bin/sdkmanager"
-          yes | sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null || true
-          sdkmanager --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          ln -sf "$SDK_BIN/sdkmanager" "$ANDROID_SDK_ROOT/tools/bin/sdkmanager"
+          yes | "$SDK_BIN/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null || true
+          "$SDK_BIN/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build release AAB
         run: |
           set -e
+          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$HOME/.local/bin:$PATH"
           rm -rf "$ANDROID_SDK_ROOT/build-tools/38.0.0rc2" || true
-          ln -sf "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_SDK_ROOT/tools/bin/sdkmanager"
           python3 -m buildozer -v android release 2>&1 | tee /tmp/buildozer.log || {
             echo "=== LAST 40 NON-ENV LINES ==="
             grep -v ' = ' /tmp/buildozer.log | tail -n 40
             exit 1
           }
 
-      -       - name: Check and upload AAB artifact
+      - name: Check outputs
         if: always()
-        run: ls -la bin/ ~/.buildozer/android/platform/*/bin 2>/dev/null || true; find . ~/.buildozer -maxdepth 4 \( -name "*.aab" -o -name "*.apk" \) 2>/dev/null || true
+        run: |
+          ls -la bin/ ~/.buildozer/android/platform/*/bin 2>/dev/null || true
+          find . ~/.buildozer -maxdepth 4 \( -name "*.aab" -o -name "*.apk" \) 2>/dev/null || true
+
+      - name: Upload AAB artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini-defense-aab
+          path: |
+            bin/*.aab
+            **/bin/*.aab
+          if-no-files-found: ignore
