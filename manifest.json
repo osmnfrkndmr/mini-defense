@@ -1,0 +1,22 @@
+{
+  "name": "Foxdoku",
+  "short_name": "Foxdoku",
+  "start_url": "/mini-defense/",
+  "scope": "/mini-defense/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#efe7dc",
+  "theme_color": "#f5efe6",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/twitter/twemoji/master/assets/72x72/1f98a.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%23efe7dc'/><text x='50%25' y='56%25' font-size='320' text-anchor='middle' dominant-baseline='middle'>🦊</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
