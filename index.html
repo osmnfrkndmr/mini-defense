@@ -216,7 +216,7 @@
           cm.set(c, (cm.get(c) || []).concat([[r, c]]));
           gm.set(g, (gm.get(g) || []).concat([[r, c]]));
         });
-        const dup = (m, fn) => m.forEach(arr => { if (arr.length > 1) { fn(); arr.forEach(([r, c]) => bad.add(key(r, c))); } });
+        const dup = (m, fn) => m.forEach(arr => { if (arr.length > 1) { fn(); arr.forEach(([r, c]) => bad.add(key(r, c))); }
         dup(gm, () => regB = true); dup(rm, () => lineB = true); dup(cm, () => lineB = true);
 
         for (let i = 0; i < foxes.length; i++) for (let j = i + 1; j < foxes.length; j++) {
