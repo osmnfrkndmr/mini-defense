@@ -64,7 +64,7 @@ jobs:
             "enableSiteSettingsShortcut": true,
             "isChromeOSOnly": false,
             "isMetaQuest": false,
-            "minSdkVersion": 21,
+            "minSdkVersion": 24,
             "orientation": "portrait"
           }
           EOF
@@ -77,8 +77,8 @@ jobs:
           curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
           unzip -q cmdline-tools.zip -d "$SDK_DIR/cmdline-tools"
           mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
-          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0" >/dev/null
 
           cat <<EOF > ~/.bubblewrap/config.json
           {
@@ -89,9 +89,12 @@ jobs:
 
       - name: Build Android App Bundle (.aab)
         env:
+          ANDROID_HOME: /home/runner/android-sdk
+          ANDROID_SDK_ROOT: /home/runner/android-sdk
           BUBBLEWRAP_KEYSTORE_PASSWORD: foxdoku123
           BUBBLEWRAP_KEY_PASSWORD: foxdoku123
         run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           bubblewrap update --skipVersionUpgrade
           bubblewrap build --skipPwaValidation
 
