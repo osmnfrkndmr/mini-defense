@@ -16,6 +16,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          build-tools: 34.0.0
+          packages: platform-tools
+          accept-android-sdk-licenses: true
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -69,41 +77,23 @@ jobs:
           }
           EOF
 
-      - name: Configure Bubblewrap & Android SDK
+      - name: Configure Bubblewrap
         run: |
-          set -e
           mkdir -p ~/.bubblewrap
-          SDK_DIR="$HOME/android-sdk"
-          mkdir -p "$SDK_DIR/cmdline-tools"
-          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
-          unzip -oq cmdline-tools.zip -d "$SDK_DIR/cmdline-tools"
-          if [ -d "$SDK_DIR/cmdline-tools/cmdline-tools" ]; then
-            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
-          fi
-          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses
-          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0"
-
-          ls -la "$SDK_DIR"
-
+          SDK_PATH="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          ls -la "$SDK_PATH" "$SDK_PATH/platforms" "$SDK_PATH/build-tools"
           cat <<EOF > ~/.bubblewrap/config.json
           {
             "jdkPath": "$JAVA_HOME",
-            "androidSdkPath": "$SDK_DIR"
+            "androidSdkPath": "$SDK_PATH"
           }
           EOF
 
       - name: Build Android App Bundle (.aab)
         env:
-          ANDROID_HOME: /home/runner/android-sdk
-          ANDROID_SDK_ROOT: /home/runner/android-sdk
           BUBBLEWRAP_KEYSTORE_PASSWORD: foxdoku123
           BUBBLEWRAP_KEY_PASSWORD: foxdoku123
         run: |
-          set -e
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           bubblewrap update --skipVersionUpgrade
           bubblewrap build --skipPwaValidation
 
