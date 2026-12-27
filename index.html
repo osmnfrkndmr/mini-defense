@@ -56,35 +56,39 @@
     .rule.bad { border-color: var(--danger); background: #fff0ef; color: var(--danger); }
     .frame {
       background: var(--card);
-      padding: 8px;
+      padding: 10px;
       border-radius: 20px;
       border: 2px solid var(--soft);
       box-shadow: 0 12px 28px rgba(35, 24, 15, 0.09);
     }
     .board {
       display: grid;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 2.5px solid var(--line);
+      gap: 6px;
       touch-action: none;
     }
     .cell {
       position: relative;
       aspect-ratio: 1 / 1;
-      border: 0;
+      border: 2px solid rgba(43, 33, 26, 0.22);
+      border-radius: 12px;
       padding: 0;
       cursor: pointer;
       display: grid;
       place-items: center;
       font-size: clamp(20px, 5.8vw, 32px);
       font-weight: 800;
+      transition: transform 110ms ease, box-shadow 120ms ease;
     }
-    .b-t { border-top: 2.5px solid var(--line); }
-    .b-b { border-bottom: 2.5px solid var(--line); }
-    .b-l { border-left: 2.5px solid var(--line); }
-    .b-r { border-right: 2.5px solid var(--line); }
-    .is-x { color: var(--xcol); font-size: clamp(18px, 5vw, 26px); }
-    .conflict { box-shadow: inset 0 0 0 3px var(--danger); }
+    .cell:active { transform: scale(0.95); }
+    .cell.preset {
+      border-color: var(--line);
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
+    }
+    .cell.is-x { color: var(--xcol); font-size: clamp(18px, 5vw, 26px); }
+    .cell.conflict {
+      border-color: var(--danger);
+      box-shadow: inset 0 0 0 3px var(--danger);
+    }
     .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 12px; }
     .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
     button.ui {
@@ -112,7 +116,7 @@
     <div class="top">
       <select id="lvlSelect"></select>
       <div class="stats">
-        <span id="foxCount" class="pill">🦊 0/5</span>
+        <span id="foxCount" class="pill">🦊 1/5</span>
         <span id="livesBox" class="pill lives">♥♥♥</span>
       </div>
     </div>
@@ -140,7 +144,7 @@
       <button id="btnReset" class="ui" type="button">Yenile</button>
     </div>
 
-    <div id="msg" class="msg">Tek dokunuş: ✕ (sürükle) · Çift dokunuş: 🦊</div>
+    <div id="msg" class="msg">Başlangıç tilkisi hazır · Tek: ✕ (sürükle) · Çift: 🦊</div>
     <button id="btnNext" class="next" type="button">Sonraki Seviye →</button>
 
     <details>
@@ -168,6 +172,7 @@
             [2,3,3,3,4],
             [3,3,3,4,4]
           ],
+          preset: [0, 1],
           sol: [[0,1],[1,3],[2,0],[3,4],[4,2]]
         },
         {
@@ -180,6 +185,7 @@
             [2,3,3,3,4],
             [3,3,4,4,4]
           ],
+          preset: [0, 2],
           sol: [[0,2],[1,4],[2,1],[3,3],[4,0]]
         },
         {
@@ -193,6 +199,7 @@
             [4,4,1,4,5,5],
             [3,0,1,2,5,5]
           ],
+          preset: [0, 1],
           sol: [[0,1],[1,4],[2,0],[3,5],[4,2],[5,3]]
         }
       ];
@@ -215,6 +222,10 @@
       function $(id) { return document.getElementById(id); }
       function clone(g) { return g.map(function (r) { return r.slice(); }); }
       function key(r, c) { return r + "," + c; }
+      function isPreset(r, c) {
+        var p = LEVELS[lvlIdx].preset;
+        return p && p[0] === r && p[1] === c;
+      }
 
       var board = $("board");
       var sel = $("lvlSelect");
@@ -232,21 +243,25 @@
         sel.value = String(lvlIdx);
       }
 
+      function applyPresetGrid(n) {
+        grid = [];
+        for (var r = 0; r < n; r++) {
+          var row = [];
+          for (var c = 0; c < n; c++) row.push(isPreset(r, c) ? 1 : 0);
+          grid.push(row);
+        }
+      }
+
       function startLevel(i) {
         clearTimeout(tapTimer);
         lvlIdx = i;
         var n = LEVELS[i].size;
-        grid = [];
-        for (var r = 0; r < n; r++) {
-          var row = [];
-          for (var c = 0; c < n; c++) row.push(0);
-          grid.push(row);
-        }
+        applyPresetGrid(n);
         hist = [];
         lives = 3;
         solved = false;
         $("btnNext").classList.remove("show");
-        msg.textContent = "Tek dokunuş: X (sürükle) - Çift dokunuş: Tilki";
+        msg.textContent = "Başlangıç tilkisi hazır · Tek: ✕ (sürükle) · Çift: 🦊";
         rebuildSelect();
         render();
       }
@@ -317,7 +332,7 @@
       }
 
       function toggleFox(r, c) {
-        if (solved || lives <= 0) return;
+        if (solved || lives <= 0 || isPreset(r, c)) return;
         hist.push(clone(grid));
         grid[r][c] = grid[r][c] === 1 ? 0 : 1;
         if (grid[r][c] === 1 && check().bad[key(r, c)]) {
@@ -328,7 +343,7 @@
       }
 
       function toggleX(r, c, save) {
-        if (solved || lives <= 0 || grid[r][c] === 1) return;
+        if (solved || lives <= 0 || isPreset(r, c) || grid[r][c] === 1) return;
         if (save) hist.push(clone(grid));
         grid[r][c] = grid[r][c] === 2 ? 0 : 2;
         render();
@@ -342,6 +357,7 @@
             toggleX(r, c, true);
             return;
           }
+          if (isPreset(r, c)) return;
           if (mode === "fox") {
             toggleFox(r, c);
             return;
@@ -360,7 +376,7 @@
         });
 
         btn.addEventListener("pointerenter", function () {
-          if (!dragging || solved || lives <= 0) return;
+          if (!dragging || solved || lives <= 0 || isPreset(r, c)) return;
           var k = key(r, c);
           if (seen[k]) return;
           seen[k] = true;
@@ -375,7 +391,7 @@
         });
 
         btn.addEventListener("click", function () {
-          if (mode !== "smart" || solved || lives <= 0) return;
+          if (mode !== "smart" || solved || lives <= 0 || isPreset(r, c)) return;
           if (dragSaved) {
             dragSaved = false;
             return;
@@ -419,10 +435,7 @@
             b.type = "button";
             b.className = "cell";
             b.style.background = COLORS[reg % COLORS.length];
-            if (r === 0 || l.regions[r - 1][c] !== reg) b.classList.add("b-t");
-            if (r === n - 1 || l.regions[r + 1][c] !== reg) b.classList.add("b-b");
-            if (c === 0 || l.regions[r][c - 1] !== reg) b.classList.add("b-l");
-            if (c === n - 1 || l.regions[r][c + 1] !== reg) b.classList.add("b-r");
+            if (isPreset(r, c)) b.classList.add("preset");
             if (grid[r][c] === 1) b.textContent = "🦊";
             if (grid[r][c] === 2) {
               b.textContent = "✕";
@@ -439,7 +452,7 @@
           $("rReg").className = "rule ok";
           $("rLine").className = "rule ok";
           $("rTouch").className = "rule ok";
-          msg.textContent = "Harika! Seviye tamamlandi.";
+          msg.textContent = "Harika! Seviye tamamlandı.";
           if (lvlIdx + 1 < LEVELS.length) {
             unlocked = Math.max(unlocked, lvlIdx + 1);
             try { localStorage.setItem("foxdoku_u", String(unlocked)); } catch (e) {}
@@ -483,10 +496,7 @@
       $("btnClear").onclick = function () {
         if (solved) return;
         hist.push(clone(grid));
-        var n = LEVELS[lvlIdx].size;
-        for (var r = 0; r < n; r++) {
-          for (var c = 0; c < n; c++) grid[r][c] = 0;
-        }
+        applyPresetGrid(LEVELS[lvlIdx].size);
         render();
       };
       $("btnReset").onclick = function () { startLevel(lvlIdx); };
