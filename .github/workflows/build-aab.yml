@@ -77,25 +77,33 @@ jobs:
           }
           EOF
 
-      - name: Configure Bubblewrap
-        run: |
-          mkdir -p ~/.bubblewrap
-          SDK_PATH="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          ls -la "$SDK_PATH" "$SDK_PATH/platforms" "$SDK_PATH/build-tools"
-          cat <<EOF > ~/.bubblewrap/config.json
-          {
-            "jdkPath": "$JAVA_HOME",
-            "androidSdkPath": "$SDK_PATH"
-          }
-          EOF
-
-      - name: Build Android App Bundle (.aab)
+      - name: Generate Android Project
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: foxdoku123
           BUBBLEWRAP_KEY_PASSWORD: foxdoku123
         run: |
-          bubblewrap update --skipVersionUpgrade
-          bubblewrap build --skipPwaValidation
+          SDK_PATH="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "sdk.dir=$SDK_PATH" > local.properties
+          bubblewrap update --skipVersionUpgrade || true
+          test -f build.gradle || test -f app/build.gradle
+          cp local.properties app/local.properties 2>/dev/null || true
+
+      - name: Build AAB with Gradle
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: foxdoku123
+          BUBBLEWRAP_KEY_PASSWORD: foxdoku123
+        run: |
+          chmod +x gradlew 2>/dev/null || true
+          if [ -x "./gradlew" ]; then
+            ./gradlew bundleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/android.keystore" \
+              -Pandroid.injected.signing.store.password=foxdoku123 \
+              -Pandroid.injected.signing.key.alias=foxdoku \
+              -Pandroid.injected.signing.key.password=foxdoku123
+          else
+            gradle bundleRelease
+          fi
+          find . -name "*.aab" -print
 
       - name: Upload AAB
         uses: actions/upload-artifact@v4
