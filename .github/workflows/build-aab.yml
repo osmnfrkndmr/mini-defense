@@ -1,41 +1,75 @@
+name: Build Android AAB
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
+      ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
+      ACLOCAL_PATH: /usr/share/aclocal:/usr/local/share/aclocal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Buildozer
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            .buildozer
+          key: buildozer-${{ runner.os }}-pygame-api35-diag-v11
+
+      - name: Install dependencies
+        run: |
+          set -e
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends git zip unzip curl openjdk-17-jdk python3-pip python3-setuptools python3-wheel
+          sudo apt-get install -y --no-install-recommends autoconf automake libtool libltdl-dev pkg-config m4 zlib1g-dev libncurses5-dev cmake libffi-dev libssl-dev
+          python3 -m pip install --break-system-packages --upgrade pip setuptools wheel
+          python3 -m pip install --break-system-packages buildozer==1.6.0 virtualenv cython==0.29.36
+          CYTHON_BIN="$(command -v cython || find / -name cython -type f -executable 2>/dev/null | head -n 1)"
+          sudo ln -sf "$CYTHON_BIN" /usr/local/bin/cython
+          cython --version
+
+      - name: Prepare Android SDK
+        run: |
+          set -e
+          SDK_BIN="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin"
+          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools" "$ANDROID_SDK_ROOT/tools/bin"
+          if [ ! -x "$SDK_BIN/sdkmanager" ]; then
+            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+            rm -rf /tmp/cmdtools_extract && mkdir -p /tmp/cmdtools_extract
+            unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools_extract
+            rm -rf "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+            mv /tmp/cmdtools_extract/cmdline-tools "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+          fi
+          ln -sf "$SDK_BIN/sdkmanager" "$ANDROID_SDK_ROOT/tools/bin/sdkmanager"
+          yes | "$SDK_BIN/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null || true
+          "$SDK_BIN/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Build release AAB
         run: |
           set -e
           set -o pipefail
           export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$HOME/.local/bin:$PATH"
-          export ACLOCAL_PATH="/usr/share/aclocal:/usr/local/share/aclocal"
           rm -rf "$ANDROID_SDK_ROOT/build-tools/38.0.0rc2" || true
-
-          # libffi autogen.sh içinde LT_SYS_SYMBOL_USCORE bulunamazsa acinclude/m4'e ekle
-          P4A_LIBFFI=$(find /home/runner/.local/lib/python3.*/site-packages/pythonforandroid/recipes/libffi -name "__init__.py" 2>/dev/null | head -n 1)
-          if [ -n "$P4A_LIBFFI" ]; then
-            python3 - <<'PY'
-from pathlib import Path
-p = Path("/home/runner/.local/lib/python3.12/site-packages/pythonforandroid/recipes/libffi/__init__.py")
-if not p.exists():
-    matches = list(Path("/home/runner/.local/lib").glob("python3.*/site-packages/pythonforandroid/recipes/libffi/__init__.py"))
-    p = matches[0] if matches else None
-if p and "LT_SYS_SYMBOL_USCORE" not in p.read_text():
-    txt = p.read_text()
-    patch = '''
-    def prebuild_arch(self, arch):
-        super().prebuild_arch(arch)
-        build_dir = Path(self.get_build_dir(arch.arch))
-        m4_dir = build_dir / "m4"
-        m4_dir.mkdir(parents=True, exist_ok=True)
-        ltdl = Path("/usr/share/aclocal/ltdl.m4")
-        if ltdl.exists():
-            (m4_dir / "ltdl.m4").write_text(ltdl.read_text())
-'''
-    # Class içine Path importu ve prebuild_arch ekle
-    if "from pathlib import Path" not in txt:
-        txt = "from pathlib import Path\n" + txt
-    if "def build_arch(" in txt and "def prebuild_arch(" not in txt:
-        txt = txt.replace("    def build_arch(", patch + "\n    def build_arch(", 1)
-        p.write_text(txt)
-        print("Patched:", p)
-PY
-          fi
-
           rm -rf .buildozer/android/platform/build-*/build/other_builds/libffi* ~/.buildozer/android/platform/build-*/build/other_builds/libffi* || true
           python3 -m buildozer -v android release 2>&1 | tee /tmp/buildozer.log
+
+      - name: Check outputs
+        if: always()
+        run: |
+          ls -la bin/ ~/.buildozer/android/platform/*/bin 2>/dev/null || true
+          find . ~/.buildozer -maxdepth 4 \( -name "*.aab" -o -name "*.apk" \) 2>/dev/null || true
+
+      - name: Upload AAB artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini-defense-aab
+          path: |
+            bin/*.aab
+            **/bin/*.aab
+          if-no-files-found: ignore
