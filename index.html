@@ -48,8 +48,8 @@
     .lives { color: var(--danger); letter-spacing: 1px; }
     .suite-bar {
       display: grid;
-      grid-template-columns: 1.3fr 1fr auto;
-      gap: 7px;
+      grid-template-columns: 1.25fr 0.9fr auto auto;
+      gap: 6px;
       margin-bottom: 10px;
     }
     .suite-btn {
@@ -57,16 +57,44 @@
       color: var(--ink);
       border: 1.5px solid var(--soft);
       border-radius: 999px;
-      padding: 7px 11px;
+      padding: 7px 10px;
       font-weight: 800;
-      font-size: 12.5px;
+      font-size: 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       cursor: pointer;
+      white-space: nowrap;
     }
     .suite-btn.icon-only { width: 38px; padding: 0; font-size: 16px; }
+    .avatar-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #f5efe6;
+      font-size: 15px;
+      transition: box-shadow 160ms ease;
+    }
+    .wallet-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .wallet-chip {
+      flex: 1;
+      background: var(--card);
+      border: 1.5px solid var(--soft);
+      border-radius: 999px;
+      padding: 6px 12px;
+      text-align: center;
+    }
     .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
     .rule {
       background: var(--card);
@@ -137,14 +165,20 @@
   <main class="shell">
     <div class="suite-bar">
       <button id="btnProfile" class="suite-btn" type="button" onclick="PandadokuUI.openProfile()">
-        <span id="uiAvatar">🐼</span>
+        <span id="uiAvatar" class="avatar-badge">🐼</span>
         <span id="uiCode">Profil</span>
       </button>
       <button id="btnStreak" class="suite-btn" type="button" onclick="PandadokuUI.openStreak()">
         <span>🔥</span>
         <span id="uiStreak">0 Gün</span>
       </button>
+      <button id="btnShop" class="suite-btn icon-only" type="button" aria-label="Mağaza" onclick="PandadokuShop && PandadokuShop.open()">🛍️</button>
       <button id="btnSettings" class="suite-btn icon-only" type="button" aria-label="Ayarlar" onclick="PandadokuUI.openSettings()">⚙️</button>
+    </div>
+
+    <div class="wallet-bar">
+      <div class="wallet-chip">🎋 Bambu: <span id="uiCoins">150</span></div>
+      <div class="wallet-chip">💎 Elmas: <span id="uiGems">10</span></div>
     </div>
 
     <div class="top">
@@ -189,6 +223,7 @@
         <li>Aynı satır ve sütunda 1'den fazla panda olamaz.</li>
         <li>Pandalar yatay, dikey veya çapraz komşu olamaz (8 komşu).</li>
         <li>Yanlış panda 1 kalp götürür (3 kalp).</li>
+        <li>Her bölümü bitirdiğinde 🎋 25 Bambu kazanırsın.</li>
       </ul>
     </details>
   </main>
@@ -196,12 +231,183 @@
   <script src="./pandadoku-ui.js"></script>
   <script>
     (function () {
+      var SHOP_KEY = "pandadoku_shop_v1";
+      var CATALOG = [
+        { id: "av_panda_king", type: "avatar", name: "Taçlı Panda", icon: "👑", coins: 250, gems: 0 },
+        { id: "av_red_panda", type: "avatar", name: "Kızıl Panda", icon: "🦊", coins: 0, gems: 30 },
+        { id: "fr_gold", type: "frame", name: "Altın Çerçeve", icon: "🟨", coins: 400, gems: 0, css: "0 0 0 3px #f39a27" },
+        { id: "fr_bamboo", type: "frame", name: "Bambu Çerçeve", icon: "🟩", coins: 0, gems: 45, css: "0 0 0 3px #2e8b57" },
+        { id: "fr_berry", type: "frame", name: "Böğürtlen Çerçeve", icon: "🟪", coins: 0, gems: 60, css: "0 0 0 3px #8b5cf6" },
+        { id: "pack_gems_100", type: "pack", name: "100 Elmas Paketi", icon: "💎", gemsGrant: 100, priceLabel: "₺49,99" }
+      ];
+
+      function defaultShop() {
+        return {
+          coins: 150,
+          gems: 10,
+          owned: ["av_default", "fr_none"],
+          equippedAvatarId: "av_default",
+          equippedFrameId: "fr_none"
+        };
+      }
+
+      function loadShop() {
+        try {
+          var raw = JSON.parse(localStorage.getItem(SHOP_KEY));
+          var def = defaultShop();
+          return {
+            coins: typeof raw?.coins === "number" ? raw.coins : def.coins,
+            gems: typeof raw?.gems === "number" ? raw.gems : def.gems,
+            owned: Array.isArray(raw?.owned) ? raw.owned : def.owned,
+            equippedAvatarId: raw?.equippedAvatarId || def.equippedAvatarId,
+            equippedFrameId: raw?.equippedFrameId || def.equippedFrameId
+          };
+        } catch (e) {
+          return defaultShop();
+        }
+      }
+
+      var shop = loadShop();
+
+      function saveShop() {
+        try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (e) {}
+        syncSuiteHud();
+        document.dispatchEvent(new CustomEvent("pandadoku:shop-updated", { detail: shop }));
+      }
+
+      async function requestRealPurchase(item) {
+        if (window.PandadokuBilling && typeof window.PandadokuBilling.buy === "function") {
+          return Boolean(await window.PandadokuBilling.buy(item.id));
+        }
+        return confirm(item.name + " (" + item.priceLabel + ") test satın alımı onaylansın mı?");
+      }
+
+      function ensureShopModal() {
+        if (document.getElementById("pdShopModal")) return;
+        var el = document.createElement("div");
+        el.className = "pd-modal-backdrop";
+        el.id = "pdShopModal";
+        el.innerHTML =
+          '<div class="pd-modal">' +
+            '<div class="pd-modal-head">' +
+              '<h3 class="pd-modal-title">Mağaza</h3>' +
+              '<button class="pd-close-btn" type="button" onclick="document.getElementById(\'pdShopModal\').classList.remove(\'is-open\')">✕</button>' +
+            '</div>' +
+            '<div style="display:flex;gap:10px;margin-bottom:14px;font-weight:800;">' +
+              '<div class="pd-rule-chip" style="flex:1;justify-content:center;">🎋 <span id="pdShopCoins">0</span></div>' +
+              '<div class="pd-rule-chip" style="flex:1;justify-content:center;">💎 <span id="pdShopGems">0</span></div>' +
+            '</div>' +
+            '<div id="pdShopList" style="display:grid;gap:10px;"></div>' +
+          '</div>';
+        document.body.appendChild(el);
+        el.addEventListener("click", function (e) {
+          if (e.target === el) el.classList.remove("is-open");
+        });
+      }
+
+      async function buyItem(id) {
+        var item = CATALOG.find(function (x) { return x.id === id; });
+        if (!item) return;
+
+        if (item.type === "pack") {
+          var paid = await requestRealPurchase(item);
+          if (!paid) return;
+          shop.gems += item.gemsGrant || 0;
+          saveShop();
+          renderShop();
+          return;
+        }
+
+        if (shop.owned.indexOf(id) !== -1) {
+          if (item.type === "avatar") {
+            shop.equippedAvatarId = id;
+            if (window.PandadokuUI && window.PandadokuUI.state) {
+              window.PandadokuUI.state.avatar = item.icon;
+              try { localStorage.setItem("pandadoku_suite_v1", JSON.stringify(window.PandadokuUI.state)); } catch (e) {}
+            }
+          }
+          if (item.type === "frame") shop.equippedFrameId = id;
+          saveShop();
+          renderShop();
+          return;
+        }
+
+        if (item.gems > 0) {
+          if (shop.gems < item.gems) {
+            alert("Yeterli elmas yok. Mağazadan elmas paketi alabilirsin.");
+            return;
+          }
+          shop.gems -= item.gems;
+        } else if (item.coins > 0) {
+          if (shop.coins < item.coins) {
+            alert("Yeterli bambu jetonu yok. Bölüm tamamlayarak kazanabilirsin.");
+            return;
+          }
+          shop.coins -= item.coins;
+        }
+
+        shop.owned.push(id);
+        if (item.type === "avatar") {
+          shop.equippedAvatarId = id;
+          if (window.PandadokuUI && window.PandadokuUI.state) {
+            window.PandadokuUI.state.avatar = item.icon;
+            try { localStorage.setItem("pandadoku_suite_v1", JSON.stringify(window.PandadokuUI.state)); } catch (e) {}
+          }
+        }
+        if (item.type === "frame") shop.equippedFrameId = id;
+        saveShop();
+        renderShop();
+      }
+
+      function renderShop() {
+        ensureShopModal();
+        document.getElementById("pdShopCoins").textContent = shop.coins;
+        document.getElementById("pdShopGems").textContent = shop.gems;
+        var list = document.getElementById("pdShopList");
+        list.innerHTML = CATALOG.map(function (item) {
+          var owned = shop.owned.indexOf(item.id) !== -1;
+          var equipped = shop.equippedAvatarId === item.id || shop.equippedFrameId === item.id;
+          var label = item.priceLabel || (item.gems ? "💎 " + item.gems : "🎋 " + item.coins);
+          if (equipped) label = "Kullanımda";
+          else if (owned) label = "Kuşan";
+          return (
+            '<div class="pd-list-row" style="border:1px solid var(--pd-border);border-radius:16px;">' +
+              '<div style="display:flex;align-items:center;gap:10px;">' +
+                '<span style="font-size:26px;">' + item.icon + '</span>' +
+                '<div>' +
+                  '<div>' + item.name + '</div>' +
+                  '<div style="font-size:11px;color:var(--pd-muted);">' + item.type.toUpperCase() + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<button class="pd-primary-btn" style="width:auto;padding:8px 14px;font-size:13px;" data-buy="' + item.id + '">' + label + '</button>' +
+            '</div>'
+          );
+        }).join("");
+
+        list.querySelectorAll("[data-buy]").forEach(function (btn) {
+          btn.onclick = function () { buyItem(btn.dataset.buy); };
+        });
+      }
+
+      window.PandadokuShop = {
+        state: shop,
+        open: function () {
+          renderShop();
+          document.getElementById("pdShopModal").classList.add("is-open");
+        },
+        rewardCoins: function (amount) {
+          shop.coins += amount;
+          saveShop();
+        }
+      };
+
       var TOTAL_LEVELS = 100;
       var COLORS = [
         "#f49bb2", "#f7b267", "#f7dc5c", "#7fd8f0",
         "#8ae2a8", "#c3a6f5", "#f6a6d7"
       ];
       var levelCache = {};
+      var rewardedLevels = {};
 
       function mulberry32(seed) {
         var a = seed >>> 0;
@@ -344,10 +550,16 @@
 
       function syncSuiteHud() {
         var ui = window.PandadokuUI;
-        if (!ui || !ui.state) return;
-        $("uiAvatar").textContent = ui.state.avatar || "🐼";
-        $("uiCode").textContent = ui.state.code || "Profil";
-        $("uiStreak").textContent = (ui.state.streak && ui.state.streak.current ? ui.state.streak.current : 0) + " Gün";
+        var avatarEl = $("uiAvatar");
+        if (ui && ui.state) {
+          avatarEl.textContent = ui.state.avatar || "🐼";
+          $("uiCode").textContent = ui.state.code || "Profil";
+          $("uiStreak").textContent = (ui.state.streak && ui.state.streak.current ? ui.state.streak.current : 0) + " Gün";
+        }
+        var frameItem = CATALOG.find(function (x) { return x.id === shop.equippedFrameId; });
+        avatarEl.style.boxShadow = frameItem && frameItem.css ? frameItem.css : "none";
+        $("uiCoins").textContent = shop.coins;
+        $("uiGems").textContent = shop.gems;
       }
 
       function vibrateIfEnabled(ms) {
@@ -582,8 +794,13 @@
           $("rReg").className = "rule ok";
           $("rLine").className = "rule ok";
           $("rTouch").className = "rule ok";
+          if (!rewardedLevels[lvlIdx]) {
+            rewardedLevels[lvlIdx] = true;
+            shop.coins += 25;
+            saveShop();
+          }
           if (lvlIdx + 1 < TOTAL_LEVELS) {
-            msg.textContent = "Harika! Seviye " + (lvlIdx + 1) + " tamamlandı.";
+            msg.textContent = "Harika! Seviye " + (lvlIdx + 1) + " tamamlandı (+25 🎋).";
             unlocked = Math.max(unlocked, lvlIdx + 1);
             try { localStorage.setItem("pandadoku_u", String(unlocked)); } catch (e) {}
             rebuildSelect();
@@ -638,6 +855,7 @@
       sel.onchange = function (e) { startLevel(Number(e.target.value)); };
 
       document.addEventListener("pandadoku:profile-updated", syncSuiteHud);
+      document.addEventListener("pandadoku:shop-updated", syncSuiteHud);
       window.addEventListener("DOMContentLoaded", function () {
         syncSuiteHud();
         setTimeout(syncSuiteHud, 250);
