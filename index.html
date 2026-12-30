@@ -7,7 +7,6 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./assets/panda-icon.png" />
   <link rel="apple-touch-icon" href="./assets/panda-icon.png" />
-  <link rel="stylesheet" href="./pandadoku-ui.css" />
   <title>Pandadoku</title>
   <style>
     :root {
@@ -34,7 +33,7 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
-    .shell { max-width: 460px; margin: 0 auto; padding: 14px 14px 34px; }
+    .shell { max-width: 460px; margin: 0 auto; padding: 14px 14px 36px; }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 10px; }
     .brand { font-weight: 900; font-size: 16px; letter-spacing: -0.2px; }
     select, .pill {
@@ -141,15 +140,9 @@
       transition: transform 110ms ease, box-shadow 120ms ease;
     }
     .cell:active { transform: scale(0.95); }
-    .cell.preset {
-      border-color: var(--line);
-      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
-    }
+    .cell.preset { border-color: var(--line); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65); }
     .cell.is-x { color: var(--xcol); font-size: clamp(14px, 4.4vw, 24px); }
-    .cell.conflict {
-      border-color: var(--danger);
-      box-shadow: inset 0 0 0 3px var(--danger);
-    }
+    .cell.conflict { border-color: var(--danger); box-shadow: inset 0 0 0 3px var(--danger); }
     .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 12px; }
     .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
     button.ui {
@@ -171,89 +164,111 @@
     summary { font-weight: 700; cursor: pointer; }
     ul { margin: 8px 0 0; padding-left: 18px; }
 
-    /* Ödül Kutusu & Reklam Katmanı */
-    .pd-reward-overlay {
+    /* Splash */
+    .pd-splash {
       position: fixed;
       inset: 0;
-      z-index: 9800;
-      background: rgba(34, 24, 19, 0.62);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 22vh 26px 52px;
+      background: var(--bg);
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+    .pd-splash.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .pd-quote-box { max-width: 400px; margin: 0 auto; }
+    .pd-quote-text { font-size: clamp(1.3rem, 4.5vw, 1.75rem); font-weight: 800; color: #6b4337; line-height: 1.35; }
+    .pd-quote-author { margin-top: 12px; text-align: right; color: #7c5b4f; font-weight: 600; }
+    .pd-loader-wrap { width: 100%; max-width: 360px; margin: 0 auto; }
+    .pd-loader-track { position: relative; height: 12px; border-radius: 999px; background: #e5ddd4; }
+    .pd-loader-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--accent); transition: width 0.2s ease; }
+    .pd-loader-panda { position: absolute; top: -34px; left: 0%; transform: translateX(-50%); font-size: 28px; transition: left 0.2s ease; }
+    .pd-brand-logo { margin-top: 22px; text-align: center; font-weight: 900; font-size: clamp(2rem, 8vw, 2.6rem); color: #6f472b; }
+    .pd-brand-logo span { color: var(--accent); }
+
+    /* Modals */
+    .pd-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      background: rgba(34, 24, 19, 0.56);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: 16px;
     }
-    .pd-reward-overlay.is-open { display: flex; }
-    .pd-reward-card {
+    .pd-backdrop.is-open { display: flex; }
+    .pd-modal {
       width: 100%;
-      max-width: 360px;
+      max-width: 420px;
+      max-height: 88vh;
+      overflow-y: auto;
       background: var(--card);
       border-radius: 26px;
-      padding: 24px 20px;
-      text-align: center;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
-      animation: pdPopIn 0.28s cubic-bezier(0.2, 1.25, 0.4, 1);
+      padding: 20px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.28);
     }
-    .pd-chest {
-      font-size: 74px;
-      line-height: 1;
-      margin: 10px 0 12px;
-      cursor: pointer;
-      display: inline-block;
-      animation: pdChestShake 1.1s ease-in-out infinite;
+    .pd-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .pd-title { margin: 0; font-size: 21px; font-weight: 900; }
+    .pd-close { border: 0; background: transparent; font-size: 22px; color: var(--muted); cursor: pointer; }
+    .pd-primary { width: 100%; border: 0; border-radius: 999px; padding: 12px 14px; background: var(--accent); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; }
+    .pd-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .pd-choice { aspect-ratio: 1; border-radius: 14px; border: 2px solid transparent; background: #f5ece0; font-size: 28px; display: grid; place-items: center; cursor: pointer; }
+    .pd-choice.active { border-color: #2da6ff; }
+    .pd-toggle-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .pd-toggle { border: 1.5px solid var(--soft); border-radius: 14px; padding: 10px; background: #fff; font-weight: 800; cursor: pointer; }
+    .pd-shop-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1.5px solid var(--soft);
+      border-radius: 16px;
+      padding: 12px;
+      background: #fff;
+      margin-bottom: 10px;
     }
-    .pd-chest.is-opened { animation: pdChestBurst 0.55s ease forwards; }
-    .pd-reward-burst {
-      font-size: 24px;
-      font-weight: 900;
-      color: var(--accent-dark);
-      min-height: 34px;
-      margin-bottom: 14px;
-    }
-    .pd-ad-bar {
-      width: 100%;
-      height: 10px;
-      border-radius: 999px;
-      background: #eadbc9;
-      overflow: hidden;
-      margin: 12px 0;
-    }
-    .pd-ad-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), #55b85b);
-      transition: width 0.25s linear;
-    }
-    @keyframes pdPopIn {
-      from { transform: scale(0.84); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-    @keyframes pdChestShake {
-      0%, 100% { transform: rotate(0deg) scale(1); }
-      20% { transform: rotate(-9deg) scale(1.06); }
-      40% { transform: rotate(9deg) scale(1.06); }
-      60% { transform: rotate(-5deg) scale(1.03); }
-      80% { transform: rotate(5deg) scale(1.03); }
-    }
-    @keyframes pdChestBurst {
-      0% { transform: scale(1); }
-      45% { transform: scale(1.32) rotate(-6deg); }
-      100% { transform: scale(1.12); }
-    }
+    .pd-streak-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; margin-top: 16px; }
+    .pd-bubble { width: 36px; height: 36px; margin: 4px auto 0; border-radius: 50%; background: #e5dcd2; display: grid; place-items: center; font-weight: 800; }
+    .pd-bubble.done { background: var(--accent); color: #fff; }
+
+    /* Reward chest */
+    .pd-chest { font-size: 72px; margin: 10px auto; display: inline-block; cursor: pointer; animation: pdShake 1s ease-in-out infinite; }
+    .pd-chest.open { animation: pdPop 0.45s ease forwards; }
+    .pd-ad-bar { width: 100%; height: 10px; border-radius: 999px; background: #eadbc9; overflow: hidden; margin: 10px 0; }
+    .pd-ad-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--ok)); transition: width 0.25s linear; }
+    @keyframes pdShake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-8deg)} 75%{transform:rotate(8deg)} }
+    @keyframes pdPop { 0%{transform:scale(1)} 50%{transform:scale(1.28)} 100%{transform:scale(1.08)} }
   </style>
 </head>
 <body>
+  <div id="splash" class="pd-splash">
+    <div class="pd-quote-box">
+      <div class="pd-quote-text">"Hayat karşıma ne çıkarırsa kabul ederim, üstelik bunun için minnettar olurum."</div>
+      <div class="pd-quote-author">- Tom Felton</div>
+    </div>
+    <div class="pd-loader-wrap">
+      <div class="pd-loader-track">
+        <div id="splashFill" class="pd-loader-fill"></div>
+        <div id="splashPanda" class="pd-loader-panda">🐼</div>
+      </div>
+      <div class="pd-brand-logo">PANDA<span>DOKU</span></div>
+    </div>
+  </div>
+
   <main class="shell">
     <div class="suite-bar">
-      <button id="btnProfile" class="suite-btn" type="button" onclick="PandadokuUI.openProfile()">
+      <button class="suite-btn" type="button" onclick="openModal('profileModal')">
         <span id="uiAvatar" class="avatar-badge">🐼</span>
         <span id="uiCode">Profil</span>
       </button>
-      <button id="btnStreak" class="suite-btn" type="button" onclick="PandadokuUI.openStreak()">
+      <button class="suite-btn" type="button" onclick="openModal('streakModal')">
         <span>🔥</span>
         <span id="uiStreak">0 Gün</span>
       </button>
-      <button id="btnShop" class="suite-btn icon-only" type="button" aria-label="Mağaza" onclick="PandadokuShop && PandadokuShop.open()">🛍️</button>
-      <button id="btnSettings" class="suite-btn icon-only" type="button" aria-label="Ayarlar" onclick="PandadokuUI.openSettings()">⚙️</button>
+      <button class="suite-btn icon-only" type="button" aria-label="Mağaza" onclick="openModal('shopModal')">🛍️</button>
+      <button class="suite-btn icon-only" type="button" aria-label="Ayarlar" onclick="openModal('settingsModal')">⚙️</button>
     </div>
 
     <div class="wallet-bar">
@@ -262,9 +277,9 @@
     </div>
 
     <div class="wallet-bar">
-      <button class="wallet-chip ad-chip" type="button" onclick="PandadokuRewards.watchRewardedAd('coins')">📺 +60 🎋</button>
-      <button class="wallet-chip ad-chip" type="button" onclick="PandadokuRewards.watchRewardedAd('gems')">📺 +15 💎</button>
-      <button class="wallet-chip" type="button" onclick="PandadokuRewards.claimDailySpin()">🎰 Günlük Kutu</button>
+      <button class="wallet-chip ad-chip" type="button" onclick="watchAd('coins')">📺 +60 🎋</button>
+      <button class="wallet-chip ad-chip" type="button" onclick="watchAd('gems')">📺 +15 💎</button>
+      <button class="wallet-chip" type="button" onclick="claimDailySpin()">🎰 Günlük Kutu</button>
     </div>
 
     <div class="top">
@@ -307,395 +322,533 @@
       <ul>
         <li>Her renkli bölgede tam 1 panda olmalı.</li>
         <li>Aynı satır ve sütunda 1'den fazla panda olamaz.</li>
-        <li>Pandalar yatay, dikey veya çapraz komşu olamaz (8 komşu).</li>
+        <li>Pandalar yatay, dikey veya çapraz komşu olamaz.</li>
         <li>Yanlış panda 1 kalp götürür (3 kalp).</li>
         <li>Her bölümü bitirdiğinde kutudan 🎋 25 Bambu kazanırsın.</li>
       </ul>
     </details>
   </main>
 
-  <script src="./pandadoku-ui.js"></script>
+  <!-- Profil -->
+  <div id="profileModal" class="pd-backdrop">
+    <div class="pd-modal">
+      <div class="pd-head"><h3 class="pd-title">Profil</h3><button class="pd-close" onclick="closeModal('profileModal')">✕</button></div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input id="codeInput" readonly style="flex:1;padding:10px;border-radius:12px;border:1.5px solid var(--soft);font-weight:800;text-align:center;" />
+        <button class="suite-btn icon-only" onclick="rollCode()">🎲</button>
+      </div>
+      <div id="avatarPicker" class="pd-grid-4"></div>
+      <button class="pd-primary" onclick="closeModal('profileModal')">Kaydet</button>
+    </div>
+  </div>
+
+  <!-- Streak -->
+  <div id="streakModal" class="pd-backdrop">
+    <div class="pd-modal" style="text-align:center;">
+      <div class="pd-head"><h3 class="pd-title">Günlük Streak</h3><button class="pd-close" onclick="closeModal('streakModal')">✕</button></div>
+      <div style="font-size:56px;">🎋</div>
+      <div id="streakNum" style="font-size:44px;font-weight:900;color:var(--accent);">0</div>
+      <div id="streakBest" style="font-size:13px;color:var(--muted);font-weight:700;">En İyi: 0</div>
+      <div id="streakDays" class="pd-streak-grid"></div>
+    </div>
+  </div>
+
+  <!-- Mağaza -->
+  <div id="shopModal" class="pd-backdrop">
+    <div class="pd-modal">
+      <div class="pd-head"><h3 class="pd-title">Mağaza</h3><button class="pd-close" onclick="closeModal('shopModal')">✕</button></div>
+      <div class="wallet-bar">
+        <div class="wallet-chip">🎋 <span id="shopCoins">150</span></div>
+        <div class="wallet-chip">💎 <span id="shopGems">10</span></div>
+      </div>
+      <div id="shopList"></div>
+    </div>
+  </div>
+
+  <!-- Ayarlar -->
+  <div id="settingsModal" class="pd-backdrop">
+    <div class="pd-modal">
+      <div class="pd-head"><h3 class="pd-title">Ayarlar</h3><button class="pd-close" onclick="closeModal('settingsModal')">✕</button></div>
+      <div class="pd-toggle-row">
+        <button id="togSfx" class="pd-toggle" onclick="togglePref('sfx')">🔊 Ses: AÇIK</button>
+        <button id="togVib" class="pd-toggle" onclick="togglePref('haptics')">📳 Titreşim: AÇIK</button>
+      </div>
+      <button class="pd-primary" onclick="saveAll();alert('Kaydedildi.');">İlerlemeni Kaydet</button>
+      <div style="text-align:center;margin-top:12px;font-size:12px;color:var(--muted);">Sürüm 2.2.0</div>
+    </div>
+  </div>
+
+  <!-- Ödül / Reklam -->
+  <div id="rewardModal" class="pd-backdrop">
+    <div class="pd-modal" style="text-align:center;">
+      <h3 id="rewTitle" class="pd-title">Ödül</h3>
+      <p id="rewSub" style="color:var(--muted);font-size:13px;">Kutuya dokunarak aç</p>
+      <div id="rewChest" class="pd-chest">🎁</div>
+      <div id="rewBurst" style="font-size:24px;font-weight:900;color:var(--accent-dark);min-height:32px;margin-bottom:12px;"></div>
+      <div id="adBox" style="display:none;">
+        <div style="font-size:13px;font-weight:700;">Reklam izleniyor... <span id="adSec">5</span>s</div>
+        <div class="pd-ad-bar"><div id="adFill" class="pd-ad-fill"></div></div>
+      </div>
+      <button id="rewClose" class="pd-primary" onclick="closeReward()">Devam Et</button>
+    </div>
+  </div>
+
   <script>
     (function () {
-      var SHOP_KEY = "pandadoku_shop_v1";
-      var AD_COOLDOWN_KEY = "pandadoku_ad_last_v1";
-      var SPIN_KEY = "pandadoku_spin_day_v1";
-
+      var STORE_KEY = "pandadoku_all_v1";
+      var TOTAL_LEVELS = 100;
+      var COLORS = ["#f49bb2", "#f7b267", "#f7dc5c", "#7fd8f0", "#8ae2a8", "#c3a6f5", "#f6a6d7"];
+      var AVATARS = ["🐼", "👑", "🦊", "🐱", "🐶", "🦁", "🦆", "🐸"];
       var CATALOG = [
-        { id: "av_panda_king", type: "avatar", name: "Taçlı Panda", icon: "👑", coins: 250, gems: 0 },
-        { id: "av_red_panda", type: "avatar", name: "Kızıl Panda", icon: "🦊", coins: 0, gems: 30 },
+        { id: "av_king", type: "avatar", name: "Taçlı Panda", icon: "👑", coins: 250, gems: 0 },
+        { id: "av_fox", type: "avatar", name: "Kızıl Panda", icon: "🦊", coins: 0, gems: 30 },
         { id: "fr_gold", type: "frame", name: "Altın Çerçeve", icon: "🟨", coins: 400, gems: 0, css: "0 0 0 3px #f39a27" },
         { id: "fr_bamboo", type: "frame", name: "Bambu Çerçeve", icon: "🟩", coins: 0, gems: 45, css: "0 0 0 3px #2e8b57" },
         { id: "fr_berry", type: "frame", name: "Böğürtlen Çerçeve", icon: "🟪", coins: 0, gems: 60, css: "0 0 0 3px #8b5cf6" },
-        { id: "pack_gems_100", type: "pack", name: "100 Elmas Paketi", icon: "💎", gemsGrant: 100, priceLabel: "₺49,99" }
+        { id: "pack_100", type: "pack", name: "100 Elmas Paketi", icon: "💎", gemsGrant: 100, price: "₺49,99" }
       ];
 
-      function defaultShop() {
+      function defaultData() {
         return {
+          code: "PD" + Math.random().toString(36).slice(2, 6).toUpperCase(),
+          avatar: "🐼",
+          frame: "none",
           coins: 150,
           gems: 10,
-          owned: ["av_default", "fr_none"],
-          equippedAvatarId: "av_default",
-          equippedFrameId: "fr_none"
+          owned: ["none"],
+          prefs: { sfx: true, haptics: true },
+          streak: { current: 0, best: 0, lastDay: "", week: [false,false,false,false,false,false,false] },
+          unlocked: 0,
+          lastAd: 0,
+          lastSpin: ""
         };
       }
 
-      function loadShop() {
-        try {
-          var raw = JSON.parse(localStorage.getItem(SHOP_KEY));
-          var def = defaultShop();
-          return {
-            coins: typeof raw?.coins === "number" ? raw.coins : def.coins,
-            gems: typeof raw?.gems === "number" ? raw.gems : def.gems,
-            owned: Array.isArray(raw?.owned) ? raw.owned : def.owned,
-            equippedAvatarId: raw?.equippedAvatarId || def.equippedAvatarId,
-            equippedFrameId: raw?.equippedFrameId || def.equippedFrameId
-          };
-        } catch (e) {
-          return defaultShop();
+      var data = defaultData();
+      try {
+        var parsed = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+        if (parsed) {
+          data = Object.assign(defaultData(), parsed);
+          data.prefs = Object.assign({ sfx: true, haptics: true }, parsed.prefs || {});
+          data.streak = Object.assign(defaultData().streak, parsed.streak || {});
         }
+      } catch (e) {}
+
+      function saveAll() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {}
       }
 
-      var shop = loadShop();
-
-      function saveShop() {
-        try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (e) {}
-        syncSuiteHud();
-        document.dispatchEvent(new CustomEvent("pandadoku:shop-updated", { detail: shop }));
+      function todayStr() {
+        var d = new Date();
+        return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
       }
 
-      function playTone(freq, duration) {
+      function touchStreak() {
+        var t = todayStr();
+        if (data.streak.lastDay === t) return;
+        var idx = (new Date().getDay() + 6) % 7;
+        data.streak.week[idx] = true;
+        data.streak.lastDay = t;
+        data.streak.current += 1;
+        if (data.streak.current > data.streak.best) data.streak.best = data.streak.current;
+        saveAll();
+      }
+
+      function tone(freq, dur) {
+        if (!data.prefs.sfx) return;
         try {
-          var ui = window.PandadokuUI;
-          if (ui && ui.state && ui.state.settings && ui.state.settings.sfx === false) return;
           var Ctx = window.AudioContext || window.webkitAudioContext;
           if (!Ctx) return;
           var ctx = new Ctx();
           var osc = ctx.createOscillator();
-          var gain = ctx.createGain();
+          var g = ctx.createGain();
           osc.type = "triangle";
-          osc.frequency.value = freq || 660;
-          gain.gain.value = 0.08;
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + (duration || 0.14));
+          osc.frequency.value = freq;
+          g.gain.value = 0.08;
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + dur);
         } catch (e) {}
       }
 
-      function ensureRewardModal() {
-        if (document.getElementById("pdRewardModal")) return;
-        var el = document.createElement("div");
-        el.id = "pdRewardModal";
-        el.className = "pd-reward-overlay";
-        el.innerHTML =
-          '<div class="pd-reward-card">' +
-            '<h3 id="pdRewardTitle" style="margin:0;font-size:22px;font-weight:900;">Bölüm Ödülü</h3>' +
-            '<p id="pdRewardSub" style="margin:6px 0 0;font-size:13px;color:var(--muted);">Kutuya dokunarak aç</p>' +
-            '<div id="pdChestIcon" class="pd-chest">🎁</div>' +
-            '<div id="pdRewardBurst" class="pd-reward-burst"></div>' +
-            '<div id="pdAdBox" style="display:none;">' +
-              '<div style="font-size:13px;font-weight:700;">Reklam izleniyor... <span id="pdAdSec">5</span>s</div>' +
-              '<div class="pd-ad-bar"><div id="pdAdFill" class="pd-ad-fill"></div></div>' +
-            '</div>' +
-            '<button id="pdRewardClose" class="pd-primary-btn" type="button">Devam Et</button>' +
-          '</div>';
-        document.body.appendChild(el);
+      function vib(ms) {
+        if (data.prefs.haptics && navigator.vibrate) navigator.vibrate(ms);
       }
 
-      function openChestReward(opts) {
-        opts = opts || {};
-        var coins = opts.coins || 0;
-        var gems = opts.gems || 0;
-        var title = opts.title || "Bölüm Tamamlandı!";
+      function $(id) { return document.getElementById(id); }
 
-        ensureRewardModal();
-        var modal = document.getElementById("pdRewardModal");
-        var chest = document.getElementById("pdChestIcon");
-        var burst = document.getElementById("pdRewardBurst");
-        var adBox = document.getElementById("pdAdBox");
-        var closeBtn = document.getElementById("pdRewardClose");
-
-        document.getElementById("pdRewardTitle").textContent = title;
-        document.getElementById("pdRewardSub").textContent = "Kutuya dokunarak ödülünü al";
-        burst.textContent = "";
-        adBox.style.display = "none";
-        closeBtn.disabled = false;
-        chest.textContent = "🎁";
-        chest.classList.remove("is-opened");
-        modal.classList.add("is-open");
-
-        var opened = false;
-        function claim() {
-          if (opened) return;
-          opened = true;
-          chest.textContent = "🎊";
-          chest.classList.add("is-opened");
-          playTone(740, 0.16);
-          setTimeout(function () { playTone(980, 0.22); }, 110);
-
-          var parts = [];
-          if (coins > 0) parts.push("🎋 +" + coins);
-          if (gems > 0) parts.push("💎 +" + gems);
-          burst.textContent = parts.join("   ") || "✨";
-
-          if (coins > 0) shop.coins += coins;
-          if (gems > 0) shop.gems += gems;
-          saveShop();
-        }
-
-        chest.onclick = claim;
-        closeBtn.onclick = function () {
-          if (!opened) claim();
-          modal.classList.remove("is-open");
-        };
+      function syncSuite() {
+        $("uiAvatar").textContent = data.avatar;
+        $("uiCode").textContent = data.code;
+        $("uiStreak").textContent = data.streak.current + " Gün";
+        $("uiCoins").textContent = data.coins;
+        $("uiGems").textContent = data.gems;
+        $("shopCoins").textContent = data.coins;
+        $("shopGems").textContent = data.gems;
+        var fr = CATALOG.find(function (x) { return x.id === data.frame; });
+        $("uiAvatar").style.boxShadow = fr && fr.css ? fr.css : "none";
+        $("togSfx").textContent = "🔊 Ses: " + (data.prefs.sfx ? "AÇIK" : "KAPALI");
+        $("togVib").textContent = "📳 Titreşim: " + (data.prefs.haptics ? "AÇIK" : "KAPALI");
       }
 
-      async function watchRewardedAd(rewardType) {
-        rewardType = rewardType || "coins";
-        var now = Date.now();
-        var last = Number(localStorage.getItem(AD_COOLDOWN_KEY) || 0);
-        var cooldownMs = 20000;
-        if (now - last < cooldownMs) {
-          var left = Math.ceil((cooldownMs - (now - last)) / 1000);
-          alert("Yeni reklam için " + left + " saniye bekle.");
-          return false;
+      window.openModal = function (id) {
+        if (id === "profileModal") {
+          $("codeInput").value = data.code;
+          $("avatarPicker").innerHTML = AVATARS.map(function (av) {
+            return '<button class="pd-choice ' + (data.avatar === av ? "active" : "") + '" onclick="pickAvatar(\'' + av + '\')">' + av + '</button>';
+          }).join("");
         }
-
-        if (window.PandadokuAds && typeof window.PandadokuAds.showRewarded === "function") {
-          var ok = Boolean(await window.PandadokuAds.showRewarded(rewardType));
-          if (!ok) return false;
-        } else {
-          ensureRewardModal();
-          var modal = document.getElementById("pdRewardModal");
-          var chest = document.getElementById("pdChestIcon");
-          var burst = document.getElementById("pdRewardBurst");
-          var adBox = document.getElementById("pdAdBox");
-          var fill = document.getElementById("pdAdFill");
-          var secEl = document.getElementById("pdAdSec");
-          var closeBtn = document.getElementById("pdRewardClose");
-
-          document.getElementById("pdRewardTitle").textContent = "Ödüllü Reklam";
-          document.getElementById("pdRewardSub").textContent = "Ödül için reklamı tamamla";
-          chest.textContent = "📺";
-          chest.classList.remove("is-opened");
-          burst.textContent = "";
-          adBox.style.display = "block";
-          closeBtn.disabled = true;
-          modal.classList.add("is-open");
-
-          var sec = 5;
-          secEl.textContent = String(sec);
-          fill.style.width = "0%";
-
-          await new Promise(function (resolve) {
-            var iv = setInterval(function () {
-              sec -= 1;
-              var pct = ((5 - sec) / 5) * 100;
-              fill.style.width = pct + "%";
-              secEl.textContent = String(Math.max(0, sec));
-              if (sec <= 0) {
-                clearInterval(iv);
-                resolve();
-              }
-            }, 1000);
-          });
-
-          closeBtn.disabled = false;
-          modal.classList.remove("is-open");
+        if (id === "streakModal") {
+          touchStreak();
+          $("streakNum").textContent = data.streak.current;
+          $("streakBest").textContent = "En İyi: " + data.streak.best;
+          var days = ["PZT","SAL","ÇAR","PER","CUM","CMT","PAZ"];
+          $("streakDays").innerHTML = days.map(function (d, i) {
+            return '<div><div style="font-size:11px;font-weight:700;">' + d + '</div><div class="pd-bubble ' + (data.streak.week[i] ? "done" : "") + '">' + (i === 6 ? "🎁" : (data.streak.week[i] ? "✓" : "")) + '</div></div>';
+          }).join("");
         }
-
-        localStorage.setItem(AD_COOLDOWN_KEY, String(Date.now()));
-        var reward = rewardType === "gems"
-          ? { coins: 0, gems: 15, title: "Reklam Ödülü!" }
-          : { coins: 60, gems: 0, title: "Reklam Ödülü!" };
-        openChestReward(reward);
-        return true;
-      }
-
-      function claimDailySpin() {
-        var today = new Date().toISOString().slice(0, 10);
-        if (localStorage.getItem(SPIN_KEY) === today) {
-          alert("Bugünkü şans kutusunu zaten açtın. Yarın tekrar gel!");
-          return;
-        }
-        localStorage.setItem(SPIN_KEY, today);
-        var pool = [
-          { coins: 50, gems: 0, title: "Günlük Şans Kutusu" },
-          { coins: 100, gems: 0, title: "Bambu Yağmuru!" },
-          { coins: 0, gems: 20, title: "Elmas Çıktı!" },
-          { coins: 40, gems: 10, title: "Çifte Şans!" }
-        ];
-        openChestReward(pool[Math.floor(Math.random() * pool.length)]);
-      }
-
-      window.PandadokuRewards = {
-        openChestReward: openChestReward,
-        watchRewardedAd: watchRewardedAd,
-        claimDailySpin: claimDailySpin,
-        playTone: playTone
+        if (id === "shopModal") renderShop();
+        $(id).classList.add("is-open");
       };
 
-      async function requestRealPurchase(item) {
-        if (window.PandadokuBilling && typeof window.PandadokuBilling.buy === "function") {
-          return Boolean(await window.PandadokuBilling.buy(item.id));
-        }
-        return confirm(item.name + " (" + item.priceLabel + ") test satın alımı onaylansın mı?");
-      }
-
-      function ensureShopModal() {
-        if (document.getElementById("pdShopModal")) return;
-        var el = document.createElement("div");
-        el.className = "pd-modal-backdrop";
-        el.id = "pdShopModal";
-        el.innerHTML =
-          '<div class="pd-modal">' +
-            '<div class="pd-modal-head">' +
-              '<h3 class="pd-modal-title">Mağaza</h3>' +
-              '<button class="pd-close-btn" type="button" onclick="document.getElementById(\'pdShopModal\').classList.remove(\'is-open\')">✕</button>' +
-            '</div>' +
-            '<div style="display:flex;gap:10px;margin-bottom:10px;font-weight:800;">' +
-              '<div class="pd-rule-chip" style="flex:1;justify-content:center;">🎋 <span id="pdShopCoins">0</span></div>' +
-              '<div class="pd-rule-chip" style="flex:1;justify-content:center;">💎 <span id="pdShopGems">0</span></div>' +
-            '</div>' +
-            '<div style="display:flex;gap:8px;margin-bottom:14px;">' +
-              '<button class="wallet-chip ad-chip" type="button" onclick="PandadokuRewards.watchRewardedAd(\'coins\')">📺 +60 🎋</button>' +
-              '<button class="wallet-chip ad-chip" type="button" onclick="PandadokuRewards.watchRewardedAd(\'gems\')">📺 +15 💎</button>' +
-            '</div>' +
-            '<div id="pdShopList" style="display:grid;gap:10px;"></div>' +
-          '</div>';
-        document.body.appendChild(el);
-        el.addEventListener("click", function (e) {
-          if (e.target === el) el.classList.remove("is-open");
-        });
-      }
-
-      async function buyItem(id) {
-        var item = CATALOG.find(function (x) { return x.id === id; });
-        if (!item) return;
-
-        if (item.type === "pack") {
-          var paid = await requestRealPurchase(item);
-          if (!paid) return;
-          shop.gems += item.gemsGrant || 0;
-          saveShop();
-          renderShop();
-          return;
-        }
-
-        if (shop.owned.indexOf(id) !== -1) {
-          if (item.type === "avatar") {
-            shop.equippedAvatarId = id;
-            if (window.PandadokuUI && window.PandadokuUI.state) {
-              window.PandadokuUI.state.avatar = item.icon;
-              try { localStorage.setItem("pandadoku_suite_v1", JSON.stringify(window.PandadokuUI.state)); } catch (e) {}
-            }
-          }
-          if (item.type === "frame") shop.equippedFrameId = id;
-          saveShop();
-          renderShop();
-          return;
-        }
-
-        if (item.gems > 0) {
-          if (shop.gems < item.gems) {
-            alert("Yeterli elmas yok. Reklam izleyebilir veya paket alabilirsin.");
-            return;
-          }
-          shop.gems -= item.gems;
-        } else if (item.coins > 0) {
-          if (shop.coins < item.coins) {
-            alert("Yeterli bambu jetonu yok. Bölüm bitirerek veya reklam izleyerek kazanabilirsin.");
-            return;
-          }
-          shop.coins -= item.coins;
-        }
-
-        shop.owned.push(id);
-        if (item.type === "avatar") {
-          shop.equippedAvatarId = id;
-          if (window.PandadokuUI && window.PandadokuUI.state) {
-            window.PandadokuUI.state.avatar = item.icon;
-            try { localStorage.setItem("pandadoku_suite_v1", JSON.stringify(window.PandadokuUI.state)); } catch (e) {}
-          }
-        }
-        if (item.type === "frame") shop.equippedFrameId = id;
-        saveShop();
-        renderShop();
-      }
+      window.closeModal = function (id) { $(id).classList.remove("is-open"); };
+      window.pickAvatar = function (av) { data.avatar = av; saveAll(); syncSuite(); openModal("profileModal"); };
+      window.rollCode = function () { data.code = "PD" + Math.random().toString(36).slice(2, 6).toUpperCase(); saveAll(); syncSuite(); $("codeInput").value = data.code; };
+      window.togglePref = function (k) { data.prefs[k] = !data.prefs[k]; saveAll(); syncSuite(); };
+      window.saveAll = saveAll;
 
       function renderShop() {
-        ensureShopModal();
-        document.getElementById("pdShopCoins").textContent = shop.coins;
-        document.getElementById("pdShopGems").textContent = shop.gems;
-        var list = document.getElementById("pdShopList");
-        list.innerHTML = CATALOG.map(function (item) {
-          var owned = shop.owned.indexOf(item.id) !== -1;
-          var equipped = shop.equippedAvatarId === item.id || shop.equippedFrameId === item.id;
-          var label = item.priceLabel || (item.gems ? "💎 " + item.gems : "🎋 " + item.coins);
-          if (equipped) label = "Kullanımda";
-          else if (owned) label = "Kuşan";
-          return (
-            '<div class="pd-list-row" style="border:1px solid var(--pd-border);border-radius:16px;">' +
-              '<div style="display:flex;align-items:center;gap:10px;">' +
-                '<span style="font-size:26px;">' + item.icon + '</span>' +
-                '<div>' +
-                  '<div>' + item.name + '</div>' +
-                  '<div style="font-size:11px;color:var(--pd-muted);">' + item.type.toUpperCase() + '</div>' +
-                '</div>' +
-              '</div>' +
-              '<button class="pd-primary-btn" style="width:auto;padding:8px 14px;font-size:13px;" data-buy="' + item.id + '">' + label + '</button>' +
-            '</div>'
-          );
+        $("shopList").innerHTML = CATALOG.map(function (item) {
+          var owned = data.owned.indexOf(item.id) !== -1;
+          var eq = data.avatar === item.icon || data.frame === item.id;
+          var lbl = item.price || (item.gems ? "💎 " + item.gems : "🎋 " + item.coins);
+          if (eq) lbl = "Kullanımda";
+          else if (owned) lbl = "Kuşan";
+          return '<div class="pd-shop-row"><div style="display:flex;align-items:center;gap:10px;"><span style="font-size:26px;">' + item.icon + '</span><div><div style="font-weight:800;">' + item.name + '</div><div style="font-size:11px;color:var(--muted);">' + item.type.toUpperCase() + '</div></div></div><button class="pd-primary" style="width:auto;padding:8px 14px;font-size:13px;" onclick="buyShop(\'' + item.id + '\')">' + lbl + '</button></div>';
         }).join("");
-
-        list.querySelectorAll("[data-buy]").forEach(function (btn) {
-          btn.onclick = function () { buyItem(btn.dataset.buy); };
-        });
       }
 
-      window.PandadokuShop = {
-        state: shop,
-        open: function () {
-          renderShop();
-          document.getElementById("pdShopModal").classList.add("is-open");
-        },
-        rewardCoins: function (amount) {
-          shop.coins += amount;
-          saveShop();
+      window.buyShop = function (id) {
+        var item = CATALOG.find(function (x) { return x.id === id; });
+        if (!item) return;
+        if (item.type === "pack") {
+          if (window.PandadokuBilling && typeof window.PandadokuBilling.buy === "function") {
+            if (!window.PandadokuBilling.buy(id)) return;
+          } else if (!confirm(item.name + " (" + item.price + ") test satın alımı onaylansın mı?")) return;
+          data.gems += item.gemsGrant;
+          saveAll(); syncSuite(); renderShop();
+          return;
         }
+        if (data.owned.indexOf(id) === -1) {
+          if (item.gems && data.gems < item.gems) return alert("Yeterli elmas yok.");
+          if (item.coins && data.coins < item.coins) return alert("Yeterli bambu yok.");
+          if (item.gems) data.gems -= item.gems;
+          if (item.coins) data.coins -= item.coins;
+          data.owned.push(id);
+        }
+        if (item.type === "avatar") data.avatar = item.icon;
+        if (item.type === "frame") data.frame = item.id;
+        saveAll(); syncSuite(); renderShop();
       };
 
-      var TOTAL_LEVELS = 100;
-      var COLORS = [
-        "#f49bb2", "#f7b267", "#f7dc5c", "#7fd8f0",
-        "#8ae2a8", "#c3a6f5", "#f6a6d7"
-      ];
-      var levelCache = {};
-      var rewardedLevels = {};
+      var pendingReward = null;
+      function openChest(title, coins, gems) {
+        pendingReward = { coins: coins || 0, gems: gems || 0, opened: false };
+        $("rewTitle").textContent = title;
+        $("rewSub").textContent = "Kutuya dokunarak aç";
+        $("adBox").style.display = "none";
+        $("rewClose").disabled = false;
+        $("rewBurst").textContent = "";
+        $("rewChest").textContent = "🎁";
+        $("rewChest").classList.remove("open");
+        $("rewChest").onclick = claimChest;
+        $("rewardModal").classList.add("is-open");
+      }
 
+      function claimChest() {
+        if (!pendingReward || pendingReward.opened) return;
+        pendingReward.opened = true;
+        $("rewChest").textContent = "🎊";
+        $("rewChest").classList.add("open");
+        tone(760, 0.14);
+        var parts = [];
+        if (pendingReward.coins) { data.coins += pendingReward.coins; parts.push("🎋 +" + pendingReward.coins); }
+        if (pendingReward.gems) { data.gems += pendingReward.gems; parts.push("💎 +" + pendingReward.gems); }
+        $("rewBurst").textContent = parts.join("  ");
+        saveAll(); syncSuite();
+      }
+
+      window.closeReward = function () {
+        if (pendingReward && !pendingReward.opened) claimChest();
+        $("rewardModal").classList.remove("is-open");
+      };
+
+      window.watchAd = function (type) {
+        var now = Date.now();
+        if (now - data.lastAd < 20000) return alert("Yeni reklam için " + Math.ceil((20000 - (now - data.lastAd)) / 1000) + " sn bekle.");
+        pendingReward = null;
+        $("rewTitle").textContent = "Ödüllü Reklam";
+        $("rewSub").textContent = "Ödül için reklamı tamamla";
+        $("rewChest").textContent = "📺";
+        $("rewChest").classList.remove("open");
+        $("rewChest").onclick = null;
+        $("rewBurst").textContent = "";
+        $("adBox").style.display = "block";
+        $("rewClose").disabled = true;
+        $("rewardModal").classList.add("is-open");
+        var sec = 5;
+        $("adSec").textContent = "5";
+        $("adFill").style.width = "0%";
+        var iv = setInterval(function () {
+          sec -= 1;
+          $("adSec").textContent = String(Math.max(0, sec));
+          $("adFill").style.width = ((5 - sec) / 5 * 100) + "%";
+          if (sec <= 0) {
+            clearInterval(iv);
+            data.lastAd = Date.now();
+            saveAll();
+            $("rewardModal").classList.remove("is-open");
+            openChest("Reklam Ödülü!", type === "gems" ? 0 : 60, type === "gems" ? 15 : 0);
+          }
+        }, 1000);
+      };
+
+      window.claimDailySpin = function () {
+        var t = todayStr();
+        if (data.lastSpin === t) return alert("Bugünkü şans kutusunu zaten açtın.");
+        data.lastSpin = t;
+        saveAll();
+        var pool = [[50,0],[100,0],[0,20],[40,10]];
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        openChest("Günlük Kutu", pick[0], pick[1]);
+      };
+
+      /* Game engine */
+      var levelCache = {}, rewardedLevels = {};
       function mulberry32(seed) {
         var a = seed >>> 0;
         return function () {
-          a |= 0;
-          a = (a + 0x6D2B79F5) | 0;
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
           var t = Math.imul(a ^ (a >>> 15), 1 | a);
           t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
           return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
       }
-
-      function sizeForLevel(idx) {
-        if (idx < 25) return 5;
-        if (idx < 65) return 6;
-        return 7;
+      function sizeForLevel(idx) { return idx < 25 ? 5 : (idx < 65 ? 6 : 7); }
+      function generateSolution(n, rng) {
+        var cols = []; for (var c = 0; c < n; c++) cols.push(c);
+        var chosen = new Array(n).fill(-1);
+        function bt(r) {
+          if (r === n) return true;
+          var ord = cols.slice().sort(function () { return rng() - 0.5; });
+          for (var i = 0; i < ord.length; i++) {
+            var col = ord[i], ok = true;
+            for (var pr = 0; pr < r; pr++) {
+              var pc = chosen[pr];
+              if (pc === col || (Math.abs(pr - r) <= 1 && Math.abs(pc - col) <= 1)) { ok = false; break; }
+            }
+            if (ok) { chosen[r] = col; if (bt(r + 1)) return true; chosen[r] = -1; }
+          }
+          return false;
+        }
+        bt(0);
+        return chosen.map(function (c, r) { return [r, c]; });
+      }
+      function buildRegions(n, sol, rng) {
+        var regions = Array.from({ length: n }, function () { return new Array(n).fill(-1); });
+        var q = sol.map(function (p, i) { regions[p[0]][p[1]] = i; return [p[0], p[1], i]; });
+        var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        while (q.length) {
+          var qi = Math.floor(rng() * q.length), cur = q[qi], exp = false;
+          var ord = [0,1,2,3].sort(function () { return rng() - 0.5; });
+          for (var i = 0; i < ord.length; i++) {
+            var d = dirs[ord[i]], nr = cur[0] + d[0], nc = cur[1] + d[1];
+            if (nr >= 0 && nr < n && nc >= 0 && nc < n && regions[nr][nc] === -1) {
+              regions[nr][nc] = cur[2]; q.push([nr, nc, cur[2]]); exp = true; break;
+            }
+          }
+          if (!exp) q.splice(qi, 1);
+        }
+        for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (regions[r][c] === -1) regions[r][c] = (r + c) % n;
+        return regions;
+      }
+      function getLevel(idx) {
+        if (levelCache[idx]) return levelCache[idx];
+        var n = sizeForLevel(idx), rng = mulberry32(900000 + idx * 7919);
+        var sol = generateSolution(n, rng), regions = buildRegions(n, sol, rng);
+        return (levelCache[idx] = { size: n, regions: regions, preset: sol[Math.floor(rng() * sol.length)], sol: sol });
       }
 
-      function generateSolution(n, rng) {
-        var cols = [];
-        for (var c = 0; c < n; c++) cols.push(c);
-        var chosen = new Array(n).fill(-1);
+      var lvlIdx = 0, mode = "smart", lives = 3, solved = false, grid = [], hist = [], tapTimer = null, dragging = false, dragVal = 2, dragSaved = false, seen = {};
+      function clone(g) { return g.map(function (r) { return r.slice(); }); }
+      function key(r, c) { return r + "," + c; }
+      function isPreset(r, c) { var p = getLevel(lvlIdx).preset; return p && p[0] === r && p[1] === c; }
 
-        function shuffle(arr) {
-          var copy = arr.slice();
-          for (var i = copy
+      function rebuildSelect() {
+        var sel = $("lvlSelect");
+        sel.innerHTML = "";
+        for (var i = 0; i < TOTAL_LEVELS; i++) {
+          var o = document.createElement("option");
+          o.value = String(i);
+          o.disabled = i > data.unlocked;
+          var n = sizeForLevel(i);
+          o.textContent = (i > data.unlocked ? "🔒 " : "") + "Seviye " + (i + 1) + " (" + n + "x" + n + ")";
+          sel.appendChild(o);
+        }
+        sel.value = String(lvlIdx);
+      }
+
+      function applyPresetGrid(n) {
+        grid = Array.from({ length: n }, function (_, r) {
+          return Array.from({ length: n }, function (_, c) { return isPreset(r, c) ? 1 : 0; });
+        });
+      }
+
+      function startLevel(i) {
+        clearTimeout(tapTimer);
+        lvlIdx = Math.min(TOTAL_LEVELS - 1, Math.max(0, i));
+        applyPresetGrid(getLevel(lvlIdx).size);
+        hist = []; lives = 3; solved = false;
+        $("btnNext").classList.remove("show");
+        $("msg").textContent = "Seviye " + (lvlIdx + 1) + "/" + TOTAL_LEVELS + " · Tek: ✕ (sürükle) · Çift: 🐼";
+        rebuildSelect(); render();
+      }
+
+      function check() {
+        var l = getLevel(lvlIdx), n = l.size, pandas = [], bad = {}, rm = {}, cm = {}, gm = {}, regB = false, lineB = false, touchB = false;
+        for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (grid[r][c] === 1) pandas.push([r, c]);
+        pandas.forEach(function (p) {
+          var g = l.regions[p[0]][p[1]];
+          (rm[p[0]] = rm[p[0]] || []).push(p);
+          (cm[p[1]] = cm[p[1]] || []).push(p);
+          (gm[g] = gm[g] || []).push(p);
+        });
+        function dup(map, type) {
+          for (var k in map) if (map[k].length > 1) {
+            if (type === "reg") regB = true; else lineB = true;
+            map[k].forEach(function (p) { bad[key(p[0], p[1])] = true; });
+          }
+        }
+        dup(gm, "reg"); dup(rm, "line"); dup(cm, "line");
+        for (var a = 0; a < pandas.length; a++) for (var b = a + 1; b < pandas.length; b++) {
+          if (Math.abs(pandas[a][0] - pandas[b][0]) <= 1 && Math.abs(pandas[a][1] - pandas[b][1]) <= 1) {
+            touchB = true; bad[key(pandas[a][0], pandas[a][1])] = true; bad[key(pandas[b][0], pandas[b][1])] = true;
+          }
+        }
+        return { count: pandas.length, n: n, bad: bad, regB: regB, lineB: lineB, touchB: touchB, win: pandas.length === n && !regB && !lineB && !touchB };
+      }
+
+      function togglePanda(r, c) {
+        if (solved || lives <= 0 || isPreset(r, c)) return;
+        hist.push(clone(grid));
+        grid[r][c] = grid[r][c] === 1 ? 0 : 1;
+        if (grid[r][c] === 1 && check().bad[key(r, c)]) {
+          lives = Math.max(0, lives - 1); vib(60); tone(220, 0.18);
+          $("msg").textContent = lives ? "Kural ihlali! 1 kalp gitti." : "Kalpler bitti! Yenile'ye bas.";
+        } else tone(520, 0.08);
+        render();
+      }
+
+      function toggleX(r, c, save) {
+        if (solved || lives <= 0 || isPreset(r, c) || grid[r][c] === 1) return;
+        if (save) hist.push(clone(grid));
+        grid[r][c] = grid[r][c] === 2 ? 0 : 2;
+        render();
+      }
+
+      function bindCell(btn, r, c) {
+        btn.addEventListener("pointerdown", function (e) {
+          if (solved || lives <= 0 || isPreset(r, c)) return;
+          if (e.button === 2) { e.preventDefault(); toggleX(r, c, true); return; }
+          if (mode === "panda") { togglePanda(r, c); return; }
+          dragging = true; dragSaved = false; seen = {}; seen[key(r, c)] = true;
+          dragVal = grid[r][c] === 2 ? 0 : 2;
+          if (mode === "x") { hist.push(clone(grid)); dragSaved = true; if (grid[r][c] !== 1) grid[r][c] = dragVal; render(); }
+        });
+        btn.addEventListener("pointerenter", function () {
+          if (!dragging || solved || lives <= 0 || isPreset(r, c)) return;
+          var k = key(r, c); if (seen[k]) return; seen[k] = true;
+          if (!dragSaved) { hist.push(clone(grid)); dragSaved = true; }
+          if (grid[r][c] !== 1) { grid[r][c] = dragVal; render(); }
+        });
+        btn.addEventListener("click", function () {
+          if (mode !== "smart" || solved || lives <= 0 || isPreset(r, c)) return;
+          if (dragSaved) { dragSaved = false; return; }
+          if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; togglePanda(r, c); }
+          else tapTimer = setTimeout(function () { tapTimer = null; toggleX(r, c, true); }, 190);
+        });
+        btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      }
+
+      function render() {
+        var l = getLevel(lvlIdx), n = l.size, st = check(), board = $("board");
+        $("pandaCount").textContent = "🐼 " + st.count + "/" + n;
+        $("livesBox").textContent = lives > 0 ? "♥".repeat(lives) : "♡";
+        $("btnUndo").disabled = hist.length === 0 || solved;
+        $("rReg").className = "rule" + (st.regB ? " bad" : "");
+        $("rLine").className = "rule" + (st.lineB ? " bad" : "");
+        $("rTouch").className = "rule" + (st.touchB ? " bad" : "");
+        board.style.gridTemplateColumns = "repeat(" + n + ", minmax(0, 1fr))";
+        board.innerHTML = "";
+        for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "cell";
+          b.style.background = COLORS[l.regions[r][c] % COLORS.length];
+          if (isPreset(r, c)) b.classList.add("preset");
+          if (grid[r][c] === 1) b.textContent = "🐼";
+          if (grid[r][c] === 2) { b.textContent = "✕"; b.classList.add("is-x"); }
+          if (st.bad[key(r, c)]) b.classList.add("conflict");
+          bindCell(b, r, c);
+          board.appendChild(b);
+        }
+        if (st.win) {
+          solved = true; vib([35,45,70]);
+          $("rReg").className = $("rLine").className = $("rTouch").className = "rule ok";
+          if (!rewardedLevels[lvlIdx]) {
+            rewardedLevels[lvlIdx] = true;
+            openChest("Seviye " + (lvlIdx + 1) + " Tamamlandı!", 25, 0);
+          }
+          if (lvlIdx + 1 < TOTAL_LEVELS) {
+            data.unlocked = Math.max(data.unlocked, lvlIdx + 1);
+            saveAll(); rebuildSelect();
+            $("btnNext").classList.add("show");
+          }
+        }
+      }
+
+      window.addEventListener("pointerup", function () { dragging = false; });
+      function setMode(m) {
+        mode = m;
+        $("mSmart").classList.toggle("active", m === "smart");
+        $("mPanda").classList.toggle("active", m === "panda");
+        $("mX").classList.toggle("active", m === "x");
+      }
+      $("mSmart").onclick = function () { setMode("smart"); };
+      $("mPanda").onclick = function () { setMode("panda"); };
+      $("mX").onclick = function () { setMode("x"); };
+      $("btnUndo").onclick = function () { if (hist.length && !solved) { grid = hist.pop(); render(); } };
+      $("btnHint").onclick = function () {
+        if (solved || lives <= 0) return;
+        var sol = getLevel(lvlIdx).sol;
+        for (var i = 0; i < sol.length; i++) if (grid[sol[i][0]][sol[i][1]] !== 1) {
+          hist.push(clone(grid)); grid[sol[i][0]][sol[i][1]] = 1; render(); return;
+        }
+      };
+      $("btnClear").onclick = function () { if (!solved) { hist.push(clone(grid)); applyPresetGrid(getLevel(lvlIdx).size); render(); } };
+      $("btnReset").onclick = function () { startLevel(lvlIdx); };
+      $("btnNext").onclick = function () { if (lvlIdx + 1 < TOTAL_LEVELS) startLevel(lvlIdx + 1); };
+      $("lvlSelect").onchange = function (e) { startLevel(Number(e.target.value)); };
+
+      touchStreak();
+      syncSuite();
+      startLevel(0);
+
+      var p = 0, iv = setInterval(function () {
+        p = Math.min(100, p + 22);
+        $("splashFill").style.width = p + "%";
+        $("splashPanda").style.left = p + "%";
+        if (p >= 100) { clearInterval(iv); setTimeout(function () { $("splash").classList.add("is-done"); }, 220); }
+      }, 110);
+    })();
+  </script>
+</body>
+</html>
