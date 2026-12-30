@@ -21,104 +21,22 @@ jobs:
 
       - name: Create Android WebView Project
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
+          mkdir -p webview-app/app/src/main/java/com/osmnfrkndmr/pandadoku webview-app/app/src/main/res/layout
+          printf 'android.useAndroidX=true\n' > webview-app/gradle.properties
+          printf 'pluginManagement {\n  repositories { google(); mavenCentral(); gradlePluginPortal() }\n}\ndependencyResolutionManagement {\n  repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)\n  repositories { google(); mavenCentral() }\n}\nrootProject.name = "PandadokuWebView"\ninclude(":app")\n' > webview-app/settings.gradle
+          printf 'plugins { id "com.android.application" version "8.5.2" apply false }\n' > webview-app/build.gradle
+          printf 'plugins { id "com.android.application" }\nandroid {\n  namespace "com.osmnfrkndmr.pandadoku"\n  compileSdk 34\n  defaultConfig { applicationId "com.osmnfrkndmr.pandadoku"; minSdk 24; targetSdk 34; versionCode 2; versionName "2.0.0" }\n  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }\n}\nconfigurations.all {\n  exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk7"\n  exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk8"\n  resolutionStrategy.eachDependency { details ->\n    if (details.requested.group == "org.jetbrains.kotlin" && details.requested.name.startsWith("kotlin-stdlib")) {\n      details.useVersion "1.8.22"\n    }\n  }\n}\ndependencies {\n  implementation "androidx.appcompat:appcompat:1.7.0"\n  implementation "androidx.activity:activity:1.9.0"\n  implementation "androidx.webkit:webkit:1.11.0"\n}\n' > webview-app/app/build.gradle
+          printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:label="Pandadoku" android:theme="@style/Theme.AppCompat.NoActionBar" android:usesCleartextTraffic="false"><activity android:name=".MainActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true" android:screenOrientation="portrait"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>\n' > webview-app/app/src/main/AndroidManifest.xml
+          printf '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F5EFE6"><WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="match_parent"/></FrameLayout>\n' > webview-app/app/src/main/res/layout/activity_main.xml
+          printf 'package com.osmnfrkndmr.pandadoku;\nimport android.annotation.SuppressLint;\nimport android.graphics.Color;\nimport android.os.Bundle;\nimport android.webkit.*;\nimport androidx.activity.OnBackPressedCallback;\nimport androidx.appcompat.app.AppCompatActivity;\npublic class MainActivity extends AppCompatActivity {\n  private WebView webView;\n  @SuppressLint("SetJavaScriptEnabled")\n  @Override protected void onCreate(Bundle b) {\n    super.onCreate(b);\n    setContentView(R.layout.activity_main);\n    webView = findViewById(R.id.webView);\n    webView.setBackgroundColor(Color.parseColor("#F5EFE6"));\n    WebSettings s = webView.getSettings();\n    s.setJavaScriptEnabled(true);\n    s.setDomStorageEnabled(true);\n    s.setDatabaseEnabled(true);\n    s.setLoadWithOverviewMode(true);\n    s.setUseWideViewPort(true);\n    s.setMediaPlaybackRequiresUserGesture(false);\n    webView.setWebChromeClient(new WebChromeClient());\n    webView.setWebViewClient(new WebViewClient() {\n      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {\n        String h = r.getUrl().getHost();\n        return h == null || !h.equals("osmnfrkndmr.github.io");\n      }\n    });\n    getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {\n      @Override public void handleOnBackPressed() {\n        if (webView != null && webView.canGoBack()) webView.goBack(); else finish();\n      }\n    });\n    webView.loadUrl("https://osmnfrkndmr.github.io/mini-defense/");\n  }\n}\n' > webview-app/app/src/main/java/com/osmnfrkndmr/pandadoku/MainActivity.java
 
-          r = Path("webview-app")
-          (r / "app/src/main/java/com/osmnfrkndmr/pandadoku").mkdir(parents=True, exist_ok=True)
-          (r / "app/src/main/res/layout").mkdir(parents=True, exist_ok=True)
+      - name: Build Debug APK
+        run: |
+          cd webview-app
+          gradle assembleDebug --no-daemon
 
-          (r / "gradle.properties").write_text("android.useAndroidX=true\n")
-
-          (r / "settings.gradle").write_text(
-              'pluginManagement {\n'
-              '  repositories { google(); mavenCentral(); gradlePluginPortal() }\n'
-              '}\n'
-              'dependencyResolutionManagement {\n'
-              '  repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)\n'
-              '  repositories { google(); mavenCentral() }\n'
-              '}\n'
-              'rootProject.name = "PandadokuWebView"\n'
-              'include(":app")\n'
-          )
-
-          (r / "build.gradle").write_text(
-              'plugins { id "com.android.application" version "8.5.2" apply false }\n'
-          )
-
-          (r / "app/build.gradle").write_text(
-              'plugins { id "com.android.application" }\n'
-              'android {\n'
-              '  namespace "com.osmnfrkndmr.pandadoku"\n'
-              '  compileSdk 34\n'
-              '  defaultConfig {\n'
-              '    applicationId "com.osmnfrkndmr.pandadoku"\n'
-              '    minSdk 24\n'
-              '    targetSdk 34\n'
-              '    versionCode 2\n'
-              '    versionName "2.0.0"\n'
-              '  }\n'
-              '  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }\n'
-              '}\n'
-              'configurations.all {\n'
-              '  exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk7"\n'
-              '  exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk8"\n'
-              '  resolutionStrategy.eachDependency { details ->\n'
-              '    if (details.requested.group == "org.jetbrains.kotlin" && details.requested.name.startsWith("kotlin-stdlib")) {\n'
-              '      details.useVersion "1.8.22"\n'
-              '    }\n'
-              '  }\n'
-              '}\n'
-              'dependencies {\n'
-              '  implementation "androidx.appcompat:appcompat:1.7.0"\n'
-              '  implementation "androidx.activity:activity:1.9.0"\n'
-              '  implementation "androidx.webkit:webkit:1.11.0"\n'
-              '}\n'
-          )
-
-          (r / "app/src/main/AndroidManifest.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '  <uses-permission android:name="android.permission.INTERNET"/>\n'
-              '  <application android:label="Pandadoku" android:theme="@style/Theme.AppCompat.NoActionBar" android:usesCleartextTraffic="false">\n'
-              '    <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true" android:screenOrientation="portrait">\n'
-              '      <intent-filter>\n'
-              '        <action android:name="android.intent.action.MAIN"/>\n'
-              '        <category android:name="android.intent.category.LAUNCHER"/>\n'
-              '      </intent-filter>\n'
-              '    </activity>\n'
-              '  </application>\n'
-              '</manifest>\n'
-          )
-
-          (r / "app/src/main/res/layout/activity_main.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F5EFE6">\n'
-              '  <WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="match_parent"/>\n'
-              '</FrameLayout>\n'
-          )
-
-          (r / "app/src/main/java/com/osmnfrkndmr/pandadoku/MainActivity.java").write_text(
-              'package com.osmnfrkndmr.pandadoku;\n'
-              'import android.annotation.SuppressLint;\n'
-              'import android.graphics.Color;\n'
-              'import android.os.Bundle;\n'
-              'import android.webkit.*;\n'
-              'import androidx.activity.OnBackPressedCallback;\n'
-              'import androidx.appcompat.app.AppCompatActivity;\n'
-              'public class MainActivity extends AppCompatActivity {\n'
-              '  private WebView webView;\n'
-              '  @SuppressLint("SetJavaScriptEnabled")\n'
-              '  @Override protected void onCreate(Bundle b) {\n'
-              '    super.onCreate(b);\n'
-              '    setContentView(R.layout.activity_main);\n'
-              '    webView = findViewById(R.id.webView);\n'
-              '    webView.setBackgroundColor(Color.parseColor("#F5EFE6"));\n'
-              '    WebSettings s = webView.getSettings();\n'
-              '    s.setJavaScriptEnabled(true);\n'
-              '    s.setDomStorageEnabled(true);\n'
-              '    s.setDatabaseEnabled(true);\n'
-              '    s.setLoadWithOverviewMode(true);\n'
-              '    s.setUseWideViewPort(true);\n'
-              '    s.setMediaPlaybackRequiresUserGesture(false);\n'
-              '    webView.set
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pandadoku-webview-apk
+          path: webview-app/app/build/outputs/apk/debug/app-debug.apk
