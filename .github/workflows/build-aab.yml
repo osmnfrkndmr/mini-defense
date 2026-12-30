@@ -37,6 +37,7 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass foxdoku123 -keypass foxdoku123 \
             -dname "CN=Pandadoku, OU=Game, O=Pandadoku, L=Tokat, S=Tokat, C=TR"
+          keytool -list -v -keystore android.keystore -alias pandadoku -storepass foxdoku123 | grep -i "SHA256:" || true
 
       - name: Create twa-manifest.json
         run: |
