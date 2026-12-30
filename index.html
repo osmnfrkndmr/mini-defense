@@ -20,6 +20,8 @@
       --danger: #d63a2f;
       --ok: #2e8b57;
       --xcol: #4d7298;
+      --accent: #f39a27;
+      --accent-dark: #c97710;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -32,7 +34,7 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
-    .shell { max-width: 460px; margin: 0 auto; padding: 14px 14px 32px; }
+    .shell { max-width: 460px; margin: 0 auto; padding: 14px 14px 34px; }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 10px; }
     .brand { font-weight: 900; font-size: 16px; letter-spacing: -0.2px; }
     select, .pill {
@@ -50,7 +52,7 @@
       display: grid;
       grid-template-columns: 1.25fr 0.9fr auto auto;
       gap: 6px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .suite-btn {
       background: var(--card);
@@ -82,18 +84,27 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 7px;
+      margin-bottom: 8px;
       font-size: 12.5px;
       font-weight: 800;
     }
     .wallet-chip {
       flex: 1;
       background: var(--card);
+      color: var(--ink);
       border: 1.5px solid var(--soft);
       border-radius: 999px;
-      padding: 6px 12px;
+      padding: 7px 10px;
       text-align: center;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 12px;
+    }
+    .wallet-chip.ad-chip {
+      background: #fff6e6;
+      border-color: #e7be85;
+      color: #8b4d08;
     }
     .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
     .rule {
@@ -159,6 +170,75 @@
     details { margin-top: 14px; background: var(--card); border: 1.5px solid var(--soft); border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; }
     summary { font-weight: 700; cursor: pointer; }
     ul { margin: 8px 0 0; padding-left: 18px; }
+
+    /* Ödül Kutusu & Reklam Katmanı */
+    .pd-reward-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9800;
+      background: rgba(34, 24, 19, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .pd-reward-overlay.is-open { display: flex; }
+    .pd-reward-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--card);
+      border-radius: 26px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+      animation: pdPopIn 0.28s cubic-bezier(0.2, 1.25, 0.4, 1);
+    }
+    .pd-chest {
+      font-size: 74px;
+      line-height: 1;
+      margin: 10px 0 12px;
+      cursor: pointer;
+      display: inline-block;
+      animation: pdChestShake 1.1s ease-in-out infinite;
+    }
+    .pd-chest.is-opened { animation: pdChestBurst 0.55s ease forwards; }
+    .pd-reward-burst {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--accent-dark);
+      min-height: 34px;
+      margin-bottom: 14px;
+    }
+    .pd-ad-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #eadbc9;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+    .pd-ad-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #55b85b);
+      transition: width 0.25s linear;
+    }
+    @keyframes pdPopIn {
+      from { transform: scale(0.84); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pdChestShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-9deg) scale(1.06); }
+      40% { transform: rotate(9deg) scale(1.06); }
+      60% { transform: rotate(-5deg) scale(1.03); }
+      80% { transform: rotate(5deg) scale(1.03); }
+    }
+    @keyframes pdChestBurst {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.32) rotate(-6deg); }
+      100% { transform: scale(1.12); }
+    }
   </style>
 </head>
 <body>
@@ -179,6 +259,12 @@
     <div class="wallet-bar">
       <div class="wallet-chip">🎋 Bambu: <span id="uiCoins">150</span></div>
       <div class="wallet-chip">💎 Elmas: <span id="uiGems">10</span></div>
+    </div>
+
+    <div class="wallet-bar">
+      <button class="wallet-chip ad-chip" type="button" onclick="PandadokuRewards.watchRewardedAd('coins')">📺 +60 🎋</button>
+      <button class="wallet-chip ad-chip" type="button" onclick="PandadokuRewards.watchRewardedAd('gems')">📺 +15 💎</button>
+      <button class="wallet-chip" type="button" onclick="PandadokuRewards.claimDailySpin()">🎰 Günlük Kutu</button>
     </div>
 
     <div class="top">
@@ -223,7 +309,7 @@
         <li>Aynı satır ve sütunda 1'den fazla panda olamaz.</li>
         <li>Pandalar yatay, dikey veya çapraz komşu olamaz (8 komşu).</li>
         <li>Yanlış panda 1 kalp götürür (3 kalp).</li>
-        <li>Her bölümü bitirdiğinde 🎋 25 Bambu kazanırsın.</li>
+        <li>Her bölümü bitirdiğinde kutudan 🎋 25 Bambu kazanırsın.</li>
       </ul>
     </details>
   </main>
@@ -232,6 +318,9 @@
   <script>
     (function () {
       var SHOP_KEY = "pandadoku_shop_v1";
+      var AD_COOLDOWN_KEY = "pandadoku_ad_last_v1";
+      var SPIN_KEY = "pandadoku_spin_day_v1";
+
       var CATALOG = [
         { id: "av_panda_king", type: "avatar", name: "Taçlı Panda", icon: "👑", coins: 250, gems: 0 },
         { id: "av_red_panda", type: "avatar", name: "Kızıl Panda", icon: "🦊", coins: 0, gems: 30 },
@@ -275,6 +364,178 @@
         document.dispatchEvent(new CustomEvent("pandadoku:shop-updated", { detail: shop }));
       }
 
+      function playTone(freq, duration) {
+        try {
+          var ui = window.PandadokuUI;
+          if (ui && ui.state && ui.state.settings && ui.state.settings.sfx === false) return;
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          var ctx = new Ctx();
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq || 660;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + (duration || 0.14));
+        } catch (e) {}
+      }
+
+      function ensureRewardModal() {
+        if (document.getElementById("pdRewardModal")) return;
+        var el = document.createElement("div");
+        el.id = "pdRewardModal";
+        el.className = "pd-reward-overlay";
+        el.innerHTML =
+          '<div class="pd-reward-card">' +
+            '<h3 id="pdRewardTitle" style="margin:0;font-size:22px;font-weight:900;">Bölüm Ödülü</h3>' +
+            '<p id="pdRewardSub" style="margin:6px 0 0;font-size:13px;color:var(--muted);">Kutuya dokunarak aç</p>' +
+            '<div id="pdChestIcon" class="pd-chest">🎁</div>' +
+            '<div id="pdRewardBurst" class="pd-reward-burst"></div>' +
+            '<div id="pdAdBox" style="display:none;">' +
+              '<div style="font-size:13px;font-weight:700;">Reklam izleniyor... <span id="pdAdSec">5</span>s</div>' +
+              '<div class="pd-ad-bar"><div id="pdAdFill" class="pd-ad-fill"></div></div>' +
+            '</div>' +
+            '<button id="pdRewardClose" class="pd-primary-btn" type="button">Devam Et</button>' +
+          '</div>';
+        document.body.appendChild(el);
+      }
+
+      function openChestReward(opts) {
+        opts = opts || {};
+        var coins = opts.coins || 0;
+        var gems = opts.gems || 0;
+        var title = opts.title || "Bölüm Tamamlandı!";
+
+        ensureRewardModal();
+        var modal = document.getElementById("pdRewardModal");
+        var chest = document.getElementById("pdChestIcon");
+        var burst = document.getElementById("pdRewardBurst");
+        var adBox = document.getElementById("pdAdBox");
+        var closeBtn = document.getElementById("pdRewardClose");
+
+        document.getElementById("pdRewardTitle").textContent = title;
+        document.getElementById("pdRewardSub").textContent = "Kutuya dokunarak ödülünü al";
+        burst.textContent = "";
+        adBox.style.display = "none";
+        closeBtn.disabled = false;
+        chest.textContent = "🎁";
+        chest.classList.remove("is-opened");
+        modal.classList.add("is-open");
+
+        var opened = false;
+        function claim() {
+          if (opened) return;
+          opened = true;
+          chest.textContent = "🎊";
+          chest.classList.add("is-opened");
+          playTone(740, 0.16);
+          setTimeout(function () { playTone(980, 0.22); }, 110);
+
+          var parts = [];
+          if (coins > 0) parts.push("🎋 +" + coins);
+          if (gems > 0) parts.push("💎 +" + gems);
+          burst.textContent = parts.join("   ") || "✨";
+
+          if (coins > 0) shop.coins += coins;
+          if (gems > 0) shop.gems += gems;
+          saveShop();
+        }
+
+        chest.onclick = claim;
+        closeBtn.onclick = function () {
+          if (!opened) claim();
+          modal.classList.remove("is-open");
+        };
+      }
+
+      async function watchRewardedAd(rewardType) {
+        rewardType = rewardType || "coins";
+        var now = Date.now();
+        var last = Number(localStorage.getItem(AD_COOLDOWN_KEY) || 0);
+        var cooldownMs = 20000;
+        if (now - last < cooldownMs) {
+          var left = Math.ceil((cooldownMs - (now - last)) / 1000);
+          alert("Yeni reklam için " + left + " saniye bekle.");
+          return false;
+        }
+
+        if (window.PandadokuAds && typeof window.PandadokuAds.showRewarded === "function") {
+          var ok = Boolean(await window.PandadokuAds.showRewarded(rewardType));
+          if (!ok) return false;
+        } else {
+          ensureRewardModal();
+          var modal = document.getElementById("pdRewardModal");
+          var chest = document.getElementById("pdChestIcon");
+          var burst = document.getElementById("pdRewardBurst");
+          var adBox = document.getElementById("pdAdBox");
+          var fill = document.getElementById("pdAdFill");
+          var secEl = document.getElementById("pdAdSec");
+          var closeBtn = document.getElementById("pdRewardClose");
+
+          document.getElementById("pdRewardTitle").textContent = "Ödüllü Reklam";
+          document.getElementById("pdRewardSub").textContent = "Ödül için reklamı tamamla";
+          chest.textContent = "📺";
+          chest.classList.remove("is-opened");
+          burst.textContent = "";
+          adBox.style.display = "block";
+          closeBtn.disabled = true;
+          modal.classList.add("is-open");
+
+          var sec = 5;
+          secEl.textContent = String(sec);
+          fill.style.width = "0%";
+
+          await new Promise(function (resolve) {
+            var iv = setInterval(function () {
+              sec -= 1;
+              var pct = ((5 - sec) / 5) * 100;
+              fill.style.width = pct + "%";
+              secEl.textContent = String(Math.max(0, sec));
+              if (sec <= 0) {
+                clearInterval(iv);
+                resolve();
+              }
+            }, 1000);
+          });
+
+          closeBtn.disabled = false;
+          modal.classList.remove("is-open");
+        }
+
+        localStorage.setItem(AD_COOLDOWN_KEY, String(Date.now()));
+        var reward = rewardType === "gems"
+          ? { coins: 0, gems: 15, title: "Reklam Ödülü!" }
+          : { coins: 60, gems: 0, title: "Reklam Ödülü!" };
+        openChestReward(reward);
+        return true;
+      }
+
+      function claimDailySpin() {
+        var today = new Date().toISOString().slice(0, 10);
+        if (localStorage.getItem(SPIN_KEY) === today) {
+          alert("Bugünkü şans kutusunu zaten açtın. Yarın tekrar gel!");
+          return;
+        }
+        localStorage.setItem(SPIN_KEY, today);
+        var pool = [
+          { coins: 50, gems: 0, title: "Günlük Şans Kutusu" },
+          { coins: 100, gems: 0, title: "Bambu Yağmuru!" },
+          { coins: 0, gems: 20, title: "Elmas Çıktı!" },
+          { coins: 40, gems: 10, title: "Çifte Şans!" }
+        ];
+        openChestReward(pool[Math.floor(Math.random() * pool.length)]);
+      }
+
+      window.PandadokuRewards = {
+        openChestReward: openChestReward,
+        watchRewardedAd: watchRewardedAd,
+        claimDailySpin: claimDailySpin,
+        playTone: playTone
+      };
+
       async function requestRealPurchase(item) {
         if (window.PandadokuBilling && typeof window.PandadokuBilling.buy === "function") {
           return Boolean(await window.PandadokuBilling.buy(item.id));
@@ -293,9 +554,13 @@
               '<h3 class="pd-modal-title">Mağaza</h3>' +
               '<button class="pd-close-btn" type="button" onclick="document.getElementById(\'pdShopModal\').classList.remove(\'is-open\')">✕</button>' +
             '</div>' +
-            '<div style="display:flex;gap:10px;margin-bottom:14px;font-weight:800;">' +
+            '<div style="display:flex;gap:10px;margin-bottom:10px;font-weight:800;">' +
               '<div class="pd-rule-chip" style="flex:1;justify-content:center;">🎋 <span id="pdShopCoins">0</span></div>' +
               '<div class="pd-rule-chip" style="flex:1;justify-content:center;">💎 <span id="pdShopGems">0</span></div>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;margin-bottom:14px;">' +
+              '<button class="wallet-chip ad-chip" type="button" onclick="PandadokuRewards.watchRewardedAd(\'coins\')">📺 +60 🎋</button>' +
+              '<button class="wallet-chip ad-chip" type="button" onclick="PandadokuRewards.watchRewardedAd(\'gems\')">📺 +15 💎</button>' +
             '</div>' +
             '<div id="pdShopList" style="display:grid;gap:10px;"></div>' +
           '</div>';
@@ -334,13 +599,13 @@
 
         if (item.gems > 0) {
           if (shop.gems < item.gems) {
-            alert("Yeterli elmas yok. Mağazadan elmas paketi alabilirsin.");
+            alert("Yeterli elmas yok. Reklam izleyebilir veya paket alabilirsin.");
             return;
           }
           shop.gems -= item.gems;
         } else if (item.coins > 0) {
           if (shop.coins < item.coins) {
-            alert("Yeterli bambu jetonu yok. Bölüm tamamlayarak kazanabilirsin.");
+            alert("Yeterli bambu jetonu yok. Bölüm bitirerek veya reklam izleyerek kazanabilirsin.");
             return;
           }
           shop.coins -= item.coins;
@@ -433,436 +698,4 @@
 
         function shuffle(arr) {
           var copy = arr.slice();
-          for (var i = copy.length - 1; i > 0; i--) {
-            var j = Math.floor(rng() * (i + 1));
-            var tmp = copy[i];
-            copy[i] = copy[j];
-            copy[j] = tmp;
-          }
-          return copy;
-        }
-
-        function backtrack(r) {
-          if (r === n) return true;
-          var order = shuffle(cols);
-          for (var i = 0; i < order.length; i++) {
-            var col = order[i];
-            var ok = true;
-            for (var pr = 0; pr < r; pr++) {
-              var pc = chosen[pr];
-              if (pc === col || (Math.abs(pr - r) <= 1 && Math.abs(pc - col) <= 1)) {
-                ok = false;
-                break;
-              }
-            }
-            if (ok) {
-              chosen[r] = col;
-              if (backtrack(r + 1)) return true;
-              chosen[r] = -1;
-            }
-          }
-          return false;
-        }
-
-        backtrack(0);
-        var sol = [];
-        for (var r = 0; r < n; r++) sol.push([r, chosen[r]]);
-        return sol;
-      }
-
-      function buildRegions(n, sol, rng) {
-        var regions = Array.from({ length: n }, function () { return new Array(n).fill(-1); });
-        var queue = [];
-        for (var i = 0; i < sol.length; i++) {
-          var r = sol[i][0], c = sol[i][1];
-          regions[r][c] = i;
-          queue.push([r, c, i]);
-        }
-
-        var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-        while (queue.length) {
-          var qIdx = Math.floor(rng() * queue.length);
-          var cur = queue[qIdx];
-          var r = cur[0], c = cur[1], reg = cur[2];
-          var expanded = false;
-          var dOrder = [0,1,2,3].sort(function () { return rng() - 0.5; });
-          for (var i = 0; i < dOrder.length; i++) {
-            var d = dirs[dOrder[i]];
-            var nr = r + d[0], nc = c + d[1];
-            if (nr >= 0 && nr < n && nc >= 0 && nc < n && regions[nr][nc] === -1) {
-              regions[nr][nc] = reg;
-              queue.push([nr, nc, reg]);
-              expanded = true;
-              break;
-            }
-          }
-          if (!expanded) queue.splice(qIdx, 1);
-        }
-
-        for (var r2 = 0; r2 < n; r2++) {
-          for (var c2 = 0; c2 < n; c2++) {
-            if (regions[r2][c2] === -1) regions[r2][c2] = (r2 + c2) % n;
-          }
-        }
-        return regions;
-      }
-
-      function getLevel(idx) {
-        if (levelCache[idx]) return levelCache[idx];
-        var n = sizeForLevel(idx);
-        var rng = mulberry32(900000 + idx * 7919);
-        var sol = generateSolution(n, rng);
-        var regions = buildRegions(n, sol, rng);
-        var presetIdx = Math.floor(rng() * sol.length);
-        var lvl = {
-          name: "Seviye " + (idx + 1) + " (" + n + "x" + n + ")",
-          size: n,
-          regions: regions,
-          preset: sol[presetIdx],
-          sol: sol
-        };
-        levelCache[idx] = lvl;
-        return lvl;
-      }
-
-      var unlocked = 0;
-      try { unlocked = Math.min(TOTAL_LEVELS - 1, Math.max(0, Number(localStorage.getItem("pandadoku_u") || 0) || 0)); } catch (e) {}
-
-      var lvlIdx = 0;
-      var mode = "smart";
-      var lives = 3;
-      var solved = false;
-      var grid = [];
-      var hist = [];
-      var tapTimer = null;
-      var dragging = false;
-      var dragVal = 2;
-      var dragSaved = false;
-      var seen = {};
-
-      function $(id) { return document.getElementById(id); }
-      function clone(g) { return g.map(function (r) { return r.slice(); }); }
-      function key(r, c) { return r + "," + c; }
-      function isPreset(r, c) {
-        var p = getLevel(lvlIdx).preset;
-        return p && p[0] === r && p[1] === c;
-      }
-
-      function syncSuiteHud() {
-        var ui = window.PandadokuUI;
-        var avatarEl = $("uiAvatar");
-        if (ui && ui.state) {
-          avatarEl.textContent = ui.state.avatar || "🐼";
-          $("uiCode").textContent = ui.state.code || "Profil";
-          $("uiStreak").textContent = (ui.state.streak && ui.state.streak.current ? ui.state.streak.current : 0) + " Gün";
-        }
-        var frameItem = CATALOG.find(function (x) { return x.id === shop.equippedFrameId; });
-        avatarEl.style.boxShadow = frameItem && frameItem.css ? frameItem.css : "none";
-        $("uiCoins").textContent = shop.coins;
-        $("uiGems").textContent = shop.gems;
-      }
-
-      function vibrateIfEnabled(ms) {
-        var ui = window.PandadokuUI;
-        if (ui && ui.state && ui.state.settings && ui.state.settings.haptics && navigator.vibrate) {
-          navigator.vibrate(ms);
-        }
-      }
-
-      var board = $("board");
-      var sel = $("lvlSelect");
-      var msg = $("msg");
-
-      function rebuildSelect() {
-        sel.innerHTML = "";
-        for (var i = 0; i < TOTAL_LEVELS; i++) {
-          var o = document.createElement("option");
-          o.value = String(i);
-          o.disabled = i > unlocked;
-          var n = sizeForLevel(i);
-          o.textContent = (i > unlocked ? "🔒 " : "") + "Seviye " + (i + 1) + " (" + n + "x" + n + ")";
-          sel.appendChild(o);
-        }
-        sel.value = String(lvlIdx);
-      }
-
-      function applyPresetGrid(n) {
-        grid = [];
-        for (var r = 0; r < n; r++) {
-          var row = [];
-          for (var c = 0; c < n; c++) row.push(isPreset(r, c) ? 1 : 0);
-          grid.push(row);
-        }
-      }
-
-      function startLevel(i) {
-        clearTimeout(tapTimer);
-        lvlIdx = Math.min(TOTAL_LEVELS - 1, Math.max(0, i));
-        var n = getLevel(lvlIdx).size;
-        applyPresetGrid(n);
-        hist = [];
-        lives = 3;
-        solved = false;
-        $("btnNext").classList.remove("show");
-        msg.textContent = "Seviye " + (lvlIdx + 1) + "/" + TOTAL_LEVELS + " · Tek: ✕ (sürükle) · Çift: 🐼";
-        rebuildSelect();
-        render();
-      }
-
-      function check() {
-        var l = getLevel(lvlIdx);
-        var n = l.size;
-        var pandas = [];
-        for (var r = 0; r < n; r++) {
-          for (var c = 0; c < n; c++) {
-            if (grid[r][c] === 1) pandas.push([r, c]);
-          }
-        }
-
-        var bad = {};
-        var rm = {}, cm = {}, gm = {};
-        var regB = false, lineB = false, touchB = false;
-
-        for (var i = 0; i < pandas.length; i++) {
-          var fr = pandas[i][0], fc = pandas[i][1];
-          var g = l.regions[fr][fc];
-          if (!rm[fr]) rm[fr] = [];
-          if (!cm[fc]) cm[fc] = [];
-          if (!gm[g]) gm[g] = [];
-          rm[fr].push([fr, fc]);
-          cm[fc].push([fr, fc]);
-          gm[g].push([fr, fc]);
-        }
-
-        function markDup(map, type) {
-          for (var k in map) {
-            if (map[k].length > 1) {
-              if (type === "reg") regB = true;
-              else lineB = true;
-              for (var j = 0; j < map[k].length; j++) {
-                bad[key(map[k][j][0], map[k][j][1])] = true;
-              }
-            }
-          }
-        }
-
-        markDup(gm, "reg");
-        markDup(rm, "line");
-        markDup(cm, "line");
-
-        for (var a = 0; a < pandas.length; a++) {
-          for (var b = a + 1; b < pandas.length; b++) {
-            var r1 = pandas[a][0], c1 = pandas[a][1];
-            var r2 = pandas[b][0], c2 = pandas[b][1];
-            if (Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1) {
-              touchB = true;
-              bad[key(r1, c1)] = true;
-              bad[key(r2, c2)] = true;
-            }
-          }
-        }
-
-        return {
-          count: pandas.length,
-          n: n,
-          bad: bad,
-          regB: regB,
-          lineB: lineB,
-          touchB: touchB,
-          win: pandas.length === n && !regB && !lineB && !touchB
-        };
-      }
-
-      function togglePanda(r, c) {
-        if (solved || lives <= 0 || isPreset(r, c)) return;
-        hist.push(clone(grid));
-        grid[r][c] = grid[r][c] === 1 ? 0 : 1;
-        if (grid[r][c] === 1 && check().bad[key(r, c)]) {
-          lives = Math.max(0, lives - 1);
-          vibrateIfEnabled(60);
-          msg.textContent = lives ? "Kural ihlali! 1 kalp gitti." : "Kalpler bitti! Yenile'ye bas.";
-        }
-        render();
-      }
-
-      function toggleX(r, c, save) {
-        if (solved || lives <= 0 || isPreset(r, c) || grid[r][c] === 1) return;
-        if (save) hist.push(clone(grid));
-        grid[r][c] = grid[r][c] === 2 ? 0 : 2;
-        render();
-      }
-
-      function bindCell(btn, r, c) {
-        btn.addEventListener("pointerdown", function (e) {
-          if (solved || lives <= 0) return;
-          if (e.button === 2) {
-            e.preventDefault();
-            toggleX(r, c, true);
-            return;
-          }
-          if (isPreset(r, c)) return;
-          if (mode === "panda") {
-            togglePanda(r, c);
-            return;
-          }
-          dragging = true;
-          dragSaved = false;
-          seen = {};
-          seen[key(r, c)] = true;
-          dragVal = grid[r][c] === 2 ? 0 : 2;
-          if (mode === "x") {
-            hist.push(clone(grid));
-            dragSaved = true;
-            if (grid[r][c] !== 1) grid[r][c] = dragVal;
-            render();
-          }
-        });
-
-        btn.addEventListener("pointerenter", function () {
-          if (!dragging || solved || lives <= 0 || isPreset(r, c)) return;
-          var k = key(r, c);
-          if (seen[k]) return;
-          seen[k] = true;
-          if (!dragSaved) {
-            hist.push(clone(grid));
-            dragSaved = true;
-          }
-          if (grid[r][c] !== 1) {
-            grid[r][c] = dragVal;
-            render();
-          }
-        });
-
-        btn.addEventListener("click", function () {
-          if (mode !== "smart" || solved || lives <= 0 || isPreset(r, c)) return;
-          if (dragSaved) {
-            dragSaved = false;
-            return;
-          }
-          if (tapTimer) {
-            clearTimeout(tapTimer);
-            tapTimer = null;
-            togglePanda(r, c);
-          } else {
-            tapTimer = setTimeout(function () {
-              tapTimer = null;
-              toggleX(r, c, true);
-            }, 190);
-          }
-        });
-
-        btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-      }
-
-      function render() {
-        var l = getLevel(lvlIdx);
-        var n = l.size;
-        var st = check();
-
-        $("pandaCount").textContent = "🐼 " + st.count + "/" + n;
-        $("livesBox").textContent = lives > 0 ? "♥".repeat(lives) : "♡";
-        $("btnUndo").disabled = hist.length === 0 || solved;
-        $("rReg").className = "rule" + (st.regB ? " bad" : "");
-        $("rLine").className = "rule" + (st.lineB ? " bad" : "");
-        $("rTouch").className = "rule" + (st.touchB ? " bad" : "");
-
-        board.style.gridTemplateColumns = "repeat(" + n + ", minmax(0, 1fr))";
-        board.innerHTML = "";
-
-        for (var r = 0; r < n; r++) {
-          for (var c = 0; c < n; c++) {
-            var reg = l.regions[r][c];
-            var b = document.createElement("button");
-            b.type = "button";
-            b.className = "cell";
-            b.style.background = COLORS[reg % COLORS.length];
-            if (isPreset(r, c)) b.classList.add("preset");
-            if (grid[r][c] === 1) b.textContent = "🐼";
-            if (grid[r][c] === 2) {
-              b.textContent = "✕";
-              b.classList.add("is-x");
-            }
-            if (st.bad[key(r, c)]) b.classList.add("conflict");
-            bindCell(b, r, c);
-            board.appendChild(b);
-          }
-        }
-
-        if (st.win) {
-          solved = true;
-          vibrateIfEnabled([35, 45, 70]);
-          $("rReg").className = "rule ok";
-          $("rLine").className = "rule ok";
-          $("rTouch").className = "rule ok";
-          if (!rewardedLevels[lvlIdx]) {
-            rewardedLevels[lvlIdx] = true;
-            shop.coins += 25;
-            saveShop();
-          }
-          if (lvlIdx + 1 < TOTAL_LEVELS) {
-            msg.textContent = "Harika! Seviye " + (lvlIdx + 1) + " tamamlandı (+25 🎋).";
-            unlocked = Math.max(unlocked, lvlIdx + 1);
-            try { localStorage.setItem("pandadoku_u", String(unlocked)); } catch (e) {}
-            rebuildSelect();
-            $("btnNext").classList.add("show");
-          } else {
-            msg.textContent = "Tebrikler! Tüm 100 seviyeyi bitirdin!";
-          }
-        }
-      }
-
-      window.addEventListener("pointerup", function () { dragging = false; });
-
-      function setMode(m) {
-        mode = m;
-        $("mSmart").classList.toggle("active", m === "smart");
-        $("mPanda").classList.toggle("active", m === "panda");
-        $("mX").classList.toggle("active", m === "x");
-      }
-
-      $("mSmart").onclick = function () { setMode("smart"); };
-      $("mPanda").onclick = function () { setMode("panda"); };
-      $("mX").onclick = function () { setMode("x"); };
-      $("btnUndo").onclick = function () {
-        if (hist.length && !solved) {
-          grid = hist.pop();
-          render();
-        }
-      };
-      $("btnHint").onclick = function () {
-        if (solved || lives <= 0) return;
-        var sol = getLevel(lvlIdx).sol;
-        for (var i = 0; i < sol.length; i++) {
-          var sr = sol[i][0], sc = sol[i][1];
-          if (grid[sr][sc] !== 1) {
-            hist.push(clone(grid));
-            grid[sr][sc] = 1;
-            render();
-            return;
-          }
-        }
-      };
-      $("btnClear").onclick = function () {
-        if (solved) return;
-        hist.push(clone(grid));
-        applyPresetGrid(getLevel(lvlIdx).size);
-        render();
-      };
-      $("btnReset").onclick = function () { startLevel(lvlIdx); };
-      $("btnNext").onclick = function () {
-        if (lvlIdx + 1 < TOTAL_LEVELS) startLevel(lvlIdx + 1);
-      };
-      sel.onchange = function (e) { startLevel(Number(e.target.value)); };
-
-      document.addEventListener("pandadoku:profile-updated", syncSuiteHud);
-      document.addEventListener("pandadoku:shop-updated", syncSuiteHud);
-      window.addEventListener("DOMContentLoaded", function () {
-        syncSuiteHud();
-        setTimeout(syncSuiteHud, 250);
-      });
-
-      startLevel(0);
-    })();
-  </script>
-</body>
-</html>
+          for (var i = copy
