@@ -7,8 +7,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Setup Java 17
         uses: actions/setup-java@v5
@@ -34,30 +33,30 @@ jobs:
         run: |
           keytool -genkeypair -v \
             -keystore android.keystore \
-            -alias foxdoku \
+            -alias pandadoku \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass foxdoku123 -keypass foxdoku123 \
-            -dname "CN=Foxdoku, OU=Game, O=Foxdoku, L=Tokat, S=Tokat, C=TR"
+            -dname "CN=Pandadoku, OU=Game, O=Pandadoku, L=Tokat, S=Tokat, C=TR"
 
       - name: Create twa-manifest.json
         run: |
           cat <<EOF > twa-manifest.json
           {
-            "packageId": "com.osmnfrkndmr.foxdoku",
+            "packageId": "com.osmnfrkndmr.pandadoku",
             "host": "osmnfrkndmr.github.io",
-            "name": "Foxdoku",
-            "launcherName": "Foxdoku",
+            "name": "Pandadoku",
+            "launcherName": "Pandadoku",
             "display": "standalone",
             "themeColor": "#F5EFE6",
             "navigationColor": "#EFE7DC",
             "backgroundColor": "#EFE7DC",
             "enableNotifications": false,
             "startUrl": "/mini-defense/",
-            "iconUrl": "https://raw.githubusercontent.com/twitter/twemoji/master/assets/72x72/1f98a.png",
+            "iconUrl": "https://raw.githubusercontent.com/osmnfrkndmr/mini-defense/main/assets/panda-icon.png",
             "splashScreenFadeOutDuration": 300,
             "signingKey": {
               "path": "./android.keystore",
-              "alias": "foxdoku"
+              "alias": "pandadoku"
             },
             "appVersionName": "1.0.0",
             "appVersionCode": 1,
@@ -99,7 +98,7 @@ jobs:
             ./gradlew bundleRelease \
               -Pandroid.injected.signing.store.file="$(pwd)/android.keystore" \
               -Pandroid.injected.signing.store.password=foxdoku123 \
-              -Pandroid.injected.signing.key.alias=foxdoku \
+              -Pandroid.injected.signing.key.alias=pandadoku \
               -Pandroid.injected.signing.key.password=foxdoku123
           else
             gradle bundleRelease
@@ -109,7 +108,7 @@ jobs:
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
-          name: foxdoku-aab
+          name: pandadoku-aab
           path: "**/*.aab"
 
       - name: Build Release APK
@@ -122,7 +121,7 @@ jobs:
             ./gradlew assembleRelease \
               -Pandroid.injected.signing.store.file="$(pwd)/android.keystore" \
               -Pandroid.injected.signing.store.password=foxdoku123 \
-              -Pandroid.injected.signing.key.alias=foxdoku \
+              -Pandroid.injected.signing.key.alias=pandadoku \
               -Pandroid.injected.signing.key.password=foxdoku123
           else
             gradle assembleRelease
@@ -132,5 +131,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: foxdoku-apk
+          name: pandadoku-apk
           path: "**/*.apk"
